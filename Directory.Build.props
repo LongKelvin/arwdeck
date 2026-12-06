@@ -2,6 +2,8 @@
   <PropertyGroup>
     <Version>1.1.0</Version>
     <Product>Sony Media Manager</Product>
+    <Authors>Long Kelvin</Authors>
+    <Copyright>Copyright 2026 Long Kelvin. Apache-2.0 with Commons Clause.</Copyright>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
