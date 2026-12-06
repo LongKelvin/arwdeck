@@ -109,4 +109,4 @@ In-camera settings that photographers share for free, translated into LUTs by `t
 | night-nt.cube | Night | byronxin | NT |
 | cafe-premium-texture.cube | Cafe Premium Texture | MoliMolly | IN |
 
-**Picture Profile recipes** from the free "8 Free Film Emulations for Sony" settings sheet (author not named in the sheet): Ektar 100, Ev Pro+, Fuji 400H, Portra 800, Kodak Gold, Cinestill 50D, Senova Light, Vektro 100. The sheet lists Fuji 400H's Color Depth Y as "+-3"; it's taken as 0. Portra 800 lists Saturation "+20 or +32"; +20 is used.
+**Picture Profile recipes** by Veres Deni Alex, from "8 FREE film simulations for Sony cameras" (https://www.veresdenialex.com/8-free-sony-film-simulations), shared for free: Ektar 100, Ev Pro+, Fuji 400H, Portra 800, Kodak Gold, Cinestill 50D, Senova Light, Vektro 100. The page lists Fuji 400H's Color Depth Y as "+-3"; it's taken as 0. Portra 800 lists Saturation "+20 or +32"; +20 is used.

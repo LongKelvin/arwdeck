@@ -97,6 +97,7 @@ var looks = new List<(string folder, string file, Look look)>
 
 // ---------------------------------------------------------------------------------------------------------------
 // Community recipes (folder "Sony Recipes"): in-camera settings shared for free, translated to this look model.
+// Creative Look recipes: sonyfilmsimulations.com. Picture Profile recipes: Veres Deni Alex (veresdenialex.com).
 // Input is still the a6400 Standard/AWB JPEG, so white balance is expressed relative to a ~5500K daylight scene.
 // Sharpness, clarity and detail settings are spatial and can't be expressed in a LUT, so they're ignored.
 // ---------------------------------------------------------------------------------------------------------------
