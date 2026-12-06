@@ -23,12 +23,14 @@ public sealed partial class SliderViewModel : ObservableObject
     readonly Action<EditSettings, double> _set;
     readonly AdjustViewModel _owner;
 
-    public SliderViewModel(AdjustViewModel owner, string label, double min, double max, Func<EditSettings, double> get, Action<EditSettings, double> set,
+    public SliderViewModel(AdjustViewModel owner, System.Windows.Media.Geometry icon, string label, double min, double max,
+                           Func<EditSettings, double> get, Action<EditSettings, double> set,
                            string format = "+0;-0;0", double @default = 0)
     {
-        _owner = owner; Label = label; Min = min; Max = max; _get = get; _set = set; Format = format; Default = @default;
+        _owner = owner; Icon = icon; Label = label; Min = min; Max = max; _get = get; _set = set; Format = format; Default = @default;
     }
 
+    public System.Windows.Media.Geometry Icon { get; }
     public string Label { get; }
     public double Min { get; }
     public double Max { get; }
@@ -93,22 +95,22 @@ public sealed partial class AdjustViewModel : ObservableObject, IDisposable
             new(SourceMode.RawMatched, "RAW matched", PickSource),
             new(SourceMode.RawStock, "RAW stock", PickSource),
         ];
-        Strength = new(this, "Strength", 0, 100, s => s.LutStrength, (s, v) => s.LutStrength = v, "0'%'", 100);
+        Strength = new(this, Themes.EditIcons.Strength, "Strength", 0, 100, s => s.LutStrength, (s, v) => s.LutStrength = v, "0'%'", 100);
         LightSliders =
         [
-            new(this, "Exposure", -3, 3, s => s.Exposure, (s, v) => s.Exposure = v, "+0.00;-0.00;0.00"),
-            new(this, "Contrast", -100, 100, s => s.Contrast, (s, v) => s.Contrast = v),
-            new(this, "Highlights", -100, 100, s => s.Highlights, (s, v) => s.Highlights = v),
-            new(this, "Shadows", -100, 100, s => s.Shadows, (s, v) => s.Shadows = v),
-            new(this, "Whites", -100, 100, s => s.Whites, (s, v) => s.Whites = v),
-            new(this, "Blacks", -100, 100, s => s.Blacks, (s, v) => s.Blacks = v),
+            new(this, Themes.EditIcons.Exposure, "Exposure", -3, 3, s => s.Exposure, (s, v) => s.Exposure = v, "+0.00;-0.00;0.00"),
+            new(this, Themes.EditIcons.Contrast, "Contrast", -100, 100, s => s.Contrast, (s, v) => s.Contrast = v),
+            new(this, Themes.EditIcons.Highlights, "Highlights", -100, 100, s => s.Highlights, (s, v) => s.Highlights = v),
+            new(this, Themes.EditIcons.Shadows, "Shadows", -100, 100, s => s.Shadows, (s, v) => s.Shadows = v),
+            new(this, Themes.EditIcons.Whites, "Whites", -100, 100, s => s.Whites, (s, v) => s.Whites = v),
+            new(this, Themes.EditIcons.Blacks, "Blacks", -100, 100, s => s.Blacks, (s, v) => s.Blacks = v),
         ];
         ColourSliders =
         [
-            new(this, "Temperature", -100, 100, s => s.Temperature, (s, v) => s.Temperature = v),
-            new(this, "Tint", -100, 100, s => s.Tint, (s, v) => s.Tint = v),
-            new(this, "Vibrance", -100, 100, s => s.Vibrance, (s, v) => s.Vibrance = v),
-            new(this, "Saturation", -100, 100, s => s.Saturation, (s, v) => s.Saturation = v),
+            new(this, Themes.EditIcons.Temperature, "Temperature", -100, 100, s => s.Temperature, (s, v) => s.Temperature = v),
+            new(this, Themes.EditIcons.Tint, "Tint", -100, 100, s => s.Tint, (s, v) => s.Tint = v),
+            new(this, Themes.EditIcons.Vibrance, "Vibrance", -100, 100, s => s.Vibrance, (s, v) => s.Vibrance = v),
+            new(this, Themes.EditIcons.Saturation, "Saturation", -100, 100, s => s.Saturation, (s, v) => s.Saturation = v),
         ];
         lutLibrary.Changed += OnLutsChanged;
         _ = ReloadLooksAsync();

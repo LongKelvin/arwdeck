@@ -4,9 +4,20 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:SonyMediaManager.ViewModels"
+             xmlns:th="clr-namespace:SonyMediaManager.Themes"
              mc:Ignorable="d" d:DataContext="{d:DesignInstance vm:AdjustViewModel}">
     <!-- Window styles (Segment, Ghost…) come from the host window's Theme.xaml: DynamicResource, not StaticResource. -->
     <UserControl.Resources>
+        <!-- 24x24 line icon (Themes.EditIcons) at a fixed size; the canvas keeps every icon on the same grid -->
+        <DataTemplate x:Key="Icon">
+            <Viewbox Width="15" Height="15" Margin="0,0,9,0" VerticalAlignment="Center">
+                <Canvas Width="24" Height="24">
+                    <Path Data="{Binding}" Stroke="{DynamicResource MutedBrush}" StrokeThickness="2"
+                          StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                </Canvas>
+            </Viewbox>
+        </DataTemplate>
+
         <Style x:Key="Section" TargetType="TextBlock">
             <Setter Property="FontSize" Value="12"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
@@ -21,7 +32,8 @@
                         <MouseBinding Gesture="LeftDoubleClick" Command="{Binding ResetCommand}"/>
                     </DockPanel.InputBindings>
                     <TextBlock DockPanel.Dock="Right" Text="{Binding ValueText}" HorizontalAlignment="Right" Foreground="{DynamicResource MutedBrush}"/>
-                    <TextBlock Text="{Binding Label}" Foreground="{DynamicResource TextBrush}"/>
+                    <ContentPresenter Content="{Binding Icon}" ContentTemplate="{StaticResource Icon}"/>
+                    <TextBlock Text="{Binding Label}" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center"/>
                 </DockPanel>
                 <Slider Minimum="{Binding Min}" Maximum="{Binding Max}" Value="{Binding Value}" SmallChange="{Binding SmallChange}" LargeChange="{Binding LargeChange}"
                         IsMoveToPointEnabled="True" Margin="0,2,0,4" AutomationProperties.Name="{Binding Label}"/>
@@ -31,7 +43,10 @@
 
     <StackPanel>
         <!-- Source: Camera JPG | RAW matched | RAW stock -->
-        <TextBlock Text="Source" Style="{StaticResource Section}"/>
+        <StackPanel Orientation="Horizontal" Margin="0,18,0,8">
+            <ContentPresenter Content="{x:Static th:EditIcons.Source}" ContentTemplate="{StaticResource Icon}"/>
+            <TextBlock Text="Source" Style="{StaticResource Section}" Margin="0" VerticalAlignment="Center"/>
+        </StackPanel>
         <Border Style="{DynamicResource SegmentHost}" Margin="0,0,0,8">
             <ItemsControl ItemsSource="{Binding Sources}">
                 <ItemsControl.ItemsPanel>
@@ -51,6 +66,7 @@
         <DockPanel Margin="0,14,0,6">
             <Button DockPanel.Dock="Right" Content="Add .cube…" FontSize="12" MinHeight="26" Style="{DynamicResource Ghost}"
                     Foreground="{DynamicResource AccentBrush}" Command="{Binding AddLutCommand}"/>
+            <ContentPresenter Content="{x:Static th:EditIcons.Look}" ContentTemplate="{StaticResource Icon}"/>
             <TextBlock Text="Look" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}"/>
         </DockPanel>
         <!-- Brand filter -->
@@ -108,9 +124,15 @@
         </ListBox>
 
         <ContentControl Content="{Binding Strength}" ContentTemplate="{StaticResource SliderRow}"/>
-        <TextBlock Text="Light" Style="{StaticResource Section}"/>
+        <StackPanel Orientation="Horizontal" Margin="0,18,0,8">
+            <ContentPresenter Content="{x:Static th:EditIcons.Exposure}" ContentTemplate="{StaticResource Icon}"/>
+            <TextBlock Text="Light" Style="{StaticResource Section}" Margin="0" VerticalAlignment="Center"/>
+        </StackPanel>
         <ItemsControl ItemsSource="{Binding LightSliders}" ItemTemplate="{StaticResource SliderRow}"/>
-        <TextBlock Text="Colour" Style="{StaticResource Section}"/>
+        <StackPanel Orientation="Horizontal" Margin="0,18,0,8">
+            <ContentPresenter Content="{x:Static th:EditIcons.Colour}" ContentTemplate="{StaticResource Icon}"/>
+            <TextBlock Text="Colour" Style="{StaticResource Section}" Margin="0" VerticalAlignment="Center"/>
+        </StackPanel>
         <ItemsControl ItemsSource="{Binding ColourSliders}" ItemTemplate="{StaticResource SliderRow}"/>
     </StackPanel>
 </UserControl>
