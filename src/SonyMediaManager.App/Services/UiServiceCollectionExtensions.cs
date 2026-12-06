@@ -11,6 +11,7 @@ public static class UiServiceCollectionExtensions
         .AddSingleton<IWindowService, WindowService>()
         .AddSingleton<IDriveMonitor, DriveMonitor>()
         .AddSingleton<ExportCoordinator>()
+        .AddSingleton<ThumbnailService>()
         .AddTransient<MainViewModel>()
         .AddTransient<MainWindow>()
         .AddTransient<AdjustViewModel>()

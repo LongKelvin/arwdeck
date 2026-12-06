@@ -35,15 +35,17 @@ public sealed partial class MainViewModel : ObservableObject
     readonly ISettingsStore _settings;
     readonly ExportCoordinator _export;
     readonly FileCopier _copier;
+    readonly ThumbnailService _thumbs;
 
     List<MediaItemViewModel> _all = new();
     int _photoCount, _videoCount;
 
     public MainViewModel(IDialogService dialogs, IToastService toasts, IWindowService windows, IShellService shell, IDriveMonitor drives,
-                         ILutLibrary luts, ISettingsStore settings, ExportCoordinator export, FileCopier copier)
+                         ILutLibrary luts, ISettingsStore settings, ExportCoordinator export, FileCopier copier,
+                         ThumbnailService thumbs)
     {
         _dialogs = dialogs; _toasts = toasts; _windows = windows; _shell = shell; _drives = drives;
-        _luts = luts; _settings = settings; _export = export; _copier = copier;
+        _luts = luts; _settings = settings; _export = export; _copier = copier; _thumbs = thumbs;
         _tileSize = settings.Current.TileSize;
         Selection.Changed += OnSelectionChanged;
         drives.DrivesChanged += OnDrivesChanged;
@@ -167,8 +169,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     async Task LoadCardAsync(string? root)
     {
-        ThumbnailService.Reset();
-        MediaItemViewModel.ReleaseAll();
+        _thumbs.Reset();
         Root = root;
         Card = root == null ? null : new SonyCard(root);
         _all = new();
@@ -193,7 +194,7 @@ public sealed partial class MainViewModel : ObservableObject
         catch (Exception ex) { StatusText = "Scan failed: " + ex.Message; return; }
         if (card != Card) return;
 
-        _all = items.Select(i => new MediaItemViewModel(i)).ToList();
+        _all = items.Select(i => new MediaItemViewModel(i, _thumbs)).ToList();
         CountKinds();
         Days = _all.GroupBy(v => v.Item.Taken.Date).OrderByDescending(g => g.Key)
                    .Select(g => new DayViewModel(g.Key, g.Count(), _ => { IsAllDays = false; ApplyFilter(); })).ToList();

@@ -27,7 +27,6 @@ public partial class App : Application
 
         // Safelight tokens + Fluent controls + FluentDialogs, follows Windows live
         Theming.ThemeService.Initialize(services.GetRequiredService<ISettingsStore>(), services.GetRequiredService<IFluentDialogThemeService>());
-        ThumbnailService.Start(Dispatcher, services.GetRequiredService<ThumbnailCache>());
         _ = services.GetRequiredService<ILutLibrary>().GetAsync(); // parse the looks in the background while the gallery loads
 
         // Title-bar settings button, in every window
