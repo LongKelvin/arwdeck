@@ -3,6 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:t="clr-namespace:SonyMediaManager.Theming"
         xmlns:local="clr-namespace:SonyMediaManager"
+        xmlns:conv="clr-namespace:SonyMediaManager.Converters"
         xmlns:vwp="clr-namespace:WpfToolkit.Controls;assembly=VirtualizingWrapPanel"
         Title="Sony Media Manager" Height="860" Width="1400" MinWidth="960" MinHeight="560">
     <Window.Resources>
@@ -10,7 +11,7 @@
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="Theme.xaml"/>
             </ResourceDictionary.MergedDictionaries>
-            <local:AddConverter x:Key="PlusSix" Amount="6"/>
+            <conv:AddConverter x:Key="PlusSix" Amount="6"/>
             <BooleanToVisibilityConverter x:Key="BoolToVis"/>
         </ResourceDictionary>
     </Window.Resources>

@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Windows.Data;
 
-namespace SonyMediaManager;
+namespace SonyMediaManager.Converters;
 
 /// <summary>Adds <see cref="Amount"/> to a double binding (selection ring sits just outside the thumbnail).</summary>
 public sealed class AddConverter : IValueConverter

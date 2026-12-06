@@ -9,5 +9,6 @@ public static class UiServiceCollectionExtensions
         .AddSingleton<IDialogService, DialogService>()
         .AddSingleton<IShellService, ShellService>()
         .AddSingleton<IWindowService, WindowService>()
+        .AddSingleton<IDriveMonitor, PollingDriveMonitor>()
         .AddTransient<SettingsViewModel>();
 }
