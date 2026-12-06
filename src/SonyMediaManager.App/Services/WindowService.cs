@@ -34,9 +34,9 @@ public sealed class WindowService(IServiceProvider services) : IWindowService
 
     public ItemViewModel? ShowPreview(IReadOnlyList<ItemViewModel> items, int index)
     {
-        var win = new PreviewWindow(items.ToList(), index) { Owner = DialogService.Owner };
-        win.ShowDialog();
-        return win.DeleteRequested;
+        var vm = new PreviewViewModel(items, index);
+        new PreviewWindow(vm) { Owner = DialogService.Owner }.ShowDialog();
+        return vm.DeleteRequested;
     }
 
     public void ShowEditor(IReadOnlyList<ItemViewModel> photos, ItemViewModel? start, bool batch) =>

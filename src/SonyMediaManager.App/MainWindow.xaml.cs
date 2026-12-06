@@ -381,9 +381,7 @@ public partial class MainWindow : ChromeWindow
 
     void OpenPreview(ItemViewModel vm)
     {
-        var win = new PreviewWindow(_view.ToList(), _view.IndexOf(vm)) { Owner = this };
-        win.ShowDialog();
-        if (win.DeleteRequested is { } toDelete)
+        if (App.Get<IWindowService>().ShowPreview(_view.ToList(), _view.IndexOf(vm)) is { } toDelete)
         {
             Gallery.UnselectAll();
             Gallery.SelectedItems.Add(toDelete);

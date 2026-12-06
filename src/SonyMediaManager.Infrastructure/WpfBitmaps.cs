@@ -83,4 +83,21 @@ public static class WpfBitmaps
         bmp.Freeze();
         return bmp;
     }
+
+    /// <summary>Screen-size preview of a photo, upright: camera JPG, else the largest preview inside the ARW. Null if undecodable.</summary>
+    public static BitmapSource? LoadPreview(MediaItem item, int maxSide = 2560)
+    {
+        try
+        {
+            if (item.JpegFile is { } jpg)
+            {
+                EmbeddedJpeg.Thumbnail(jpg, out var orientation); // only reads the EXIF header
+                return Orient(DecodeFile(jpg, maxSide), orientation);
+            }
+            if (item.RawFile is { } raw && EmbeddedJpeg.LargestPreview(raw, out var o) is { } bytes)
+                return Orient(Decode(bytes, maxSide), o);
+        }
+        catch { }
+        return null;
+    }
 }
