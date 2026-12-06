@@ -16,5 +16,6 @@ public static class UiServiceCollectionExtensions
         .AddTransient<MainWindow>()
         .AddTransient<AdjustViewModel>()
         .AddTransient<EditorViewModel>()
+        .AddTransient<Func<EditorViewModel>>(sp => () => sp.GetRequiredService<EditorViewModel>())
         .AddTransient<SettingsViewModel>();
 }
