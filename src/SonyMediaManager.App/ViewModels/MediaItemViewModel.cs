@@ -27,6 +27,7 @@ public sealed class MediaItemViewModel : INotifyPropertyChanged
 
     // Thumbnail state, managed by ThumbnailService (UI thread only).
     internal ImageSource? Thumb;
+    internal bool Sharp;      // Thumb is the full-res cached version, not the low-res EXIF placeholder
     internal bool Requested;
     internal LinkedListNode<MediaItemViewModel>? LruNode;
 

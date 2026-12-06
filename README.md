@@ -32,7 +32,7 @@ installer\build.ps1
 ```
 
 This publishes the app and builds both installers into `installer\output` (requires [Inno Setup 6](https://jrsoftware.org/isdl.php)).
-For a quick build: `dotnet build SonyMediaManager.sln`. The version number is in `Directory.Build.props`.
+For a quick build: `dotnet build SonyMediaManager.sln`, or `.\dev.ps1` to build Debug and run the app (`-Release`, `-NoRun`, `-Clean`; see the script header). The version number is in `Directory.Build.props`.
 
 ## Architecture
 

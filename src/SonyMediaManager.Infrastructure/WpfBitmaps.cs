@@ -9,19 +9,20 @@ namespace SonyMediaManager.Infrastructure;
 /// <summary>Small WIC decoding helpers for thumbnails and previews. Everything returned is frozen (thread-safe).</summary>
 public static class WpfBitmaps
 {
-    /// <summary>Runs on a worker thread; returns a frozen bitmap.</summary>
-    public static ImageSource? LoadThumbnail(MediaItem item)
+    /// <summary>
+    /// Fast, low-res thumbnail of a photo: the 160x120 EXIF/ARW thumbnail, which only needs the file header
+    /// (~64 KB over USB). Null for videos and when there is none. Runs on a worker thread; returns a frozen bitmap.
+    /// </summary>
+    public static BitmapSource? LoadQuickThumbnail(MediaItem item)
     {
         var src = item.ThumbnailSource;
-        if (src == null) return null;
+        if (src == null || item.Kind != MediaKind.Photo) return null;
         try
         {
-            // Video THMBNL jpgs are small already; for stills use the embedded EXIF/ARW thumbnail.
-            int orientation = 1;
-            byte[]? bytes = item.Kind == MediaKind.Photo ? EmbeddedJpeg.Thumbnail(src, out orientation) : null;
-            var bmp = bytes != null ? Decode(bytes, 0) : DecodeFile(src, 240);
+            if (EmbeddedJpeg.Thumbnail(src, out var orientation) is not { } bytes) return null;
+            var bmp = Decode(bytes, 0);
             // Sony EXIF thumbnails are 160x120 (4:3) with black bars around a 3:2 picture: crop them off.
-            if (bytes != null && bmp.PixelWidth == 160 && bmp.PixelHeight == 120)
+            if (bmp.PixelWidth == 160 && bmp.PixelHeight == 120)
             {
                 var crop = new CroppedBitmap(bmp, new Int32Rect(0, 7, 160, 106));
                 crop.Freeze();
@@ -30,6 +31,28 @@ public static class WpfBitmaps
             return Compact(Orient(bmp, orientation));
         }
         catch { return null; }
+    }
+
+    /// <summary>
+    /// Sharp thumbnail, <paramref name="width"/> px wide: from the ~1616px preview inside the ARW (about 0.5-1 MB read),
+    /// else the full camera JPG, else the video's THMBNL jpg. Falls back to the quick thumbnail. Worker thread; frozen.
+    /// </summary>
+    public static BitmapSource? LoadSharpThumbnail(MediaItem item, int width)
+    {
+        try
+        {
+            if (item.Kind != MediaKind.Photo)
+                return item.ThumbnailSource is { } th ? Compact(DecodeFile(th, width)) : null;
+            if (item.RawFile is { } raw && EmbeddedJpeg.LargestPreview(raw, out var o) is { } bytes)
+                return Compact(Orient(Decode(bytes, width), o));
+            if (item.JpegFile is { } jpg)
+            {
+                EmbeddedJpeg.Thumbnail(jpg, out var orientation); // only reads the EXIF header
+                return Compact(Orient(DecodeFile(jpg, width), orientation));
+            }
+        }
+        catch { }
+        return LoadQuickThumbnail(item);
     }
 
     /// <summary>Applies EXIF orientation (embedded previews are stored unrotated).</summary>
