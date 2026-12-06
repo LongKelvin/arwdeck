@@ -48,7 +48,8 @@ public static class Exporter
             ColorEngine.Apply(img.Pixels, img.Width, img.Height, img.Stride, s, lut);
             var suffix = lut != null ? "_" + Slug(lut.Name) : s.IsDefault ? "" : "_edit";
             var path = UniquePath(Path.Combine(o.Folder, item.DisplayName + suffix + o.Extension));
-            Write(img, path, o, ImageIO.JpegFile(item));
+            try { Write(img, path, o, ImageIO.JpegFile(item)); }
+            finally { PixelPool.Return(img.Pixels); } // Magick copied it; the next photo reuses the buffer
             written.Add(path);
         }
 
