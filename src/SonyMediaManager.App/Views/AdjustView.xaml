@@ -53,11 +53,31 @@
                     Foreground="{DynamicResource AccentBrush}" Command="{Binding AddLutCommand}"/>
             <TextBlock Text="Look" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}"/>
         </DockPanel>
-        <ListBox ItemsSource="{Binding Looks}" SelectedItem="{Binding SelectedLook}" Background="Transparent" BorderThickness="0" MaxHeight="330"
+        <!-- Brand filter -->
+        <ComboBox ItemsSource="{Binding Categories}" SelectedItem="{Binding SelectedCategory}" Margin="0,0,0,6" FontSize="12"
+                  AutomationProperties.Name="Look brand"/>
+        <ListBox ItemsSource="{Binding LooksView}" SelectedItem="{Binding SelectedLook}" Background="Transparent" BorderThickness="0" MaxHeight="420"
                  ScrollViewer.HorizontalScrollBarVisibility="Disabled" x:Name="LookList">
             <ListBox.ItemsPanel>
                 <ItemsPanelTemplate><UniformGrid Columns="3"/></ItemsPanelTemplate>
             </ListBox.ItemsPanel>
+            <ListBox.GroupStyle>
+                <GroupStyle>
+                    <GroupStyle.HeaderTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding Name}" FontSize="11" Margin="3,8,0,2" Foreground="{DynamicResource MutedBrush}">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Name}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </DataTemplate>
+                    </GroupStyle.HeaderTemplate>
+                </GroupStyle>
+            </ListBox.GroupStyle>
             <ListBox.ItemContainerStyle>
                 <Style TargetType="ListBoxItem">
                     <Setter Property="Margin" Value="3"/>

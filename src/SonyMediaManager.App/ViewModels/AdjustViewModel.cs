@@ -8,10 +8,11 @@ using FluentDialogs.Abstractions;
 namespace SonyMediaManager.ViewModels;
 
 /// <summary>One look tile (None or a LUT) with a small preview rendered on the current photo.</summary>
-public sealed partial class LookViewModel(string name, CubeLut? lut) : ObservableObject
+public sealed partial class LookViewModel(string name, CubeLut? lut, string category) : ObservableObject
 {
     public string Name { get; } = name;
     public CubeLut? Lut { get; } = lut;
+    public string Category { get; } = category;
     [ObservableProperty] ImageSource? _preview;
 }
 
@@ -81,6 +82,11 @@ public sealed partial class AdjustViewModel : ObservableObject, IDisposable
     public AdjustViewModel(ILutLibrary lutLibrary, IImageLoader loader, IDialogService dialogs, IToastService toasts)
     {
         _lutLibrary = lutLibrary; _loader = loader; _dialogs = dialogs; _toasts = toasts;
+        var view = new System.Windows.Data.ListCollectionView(Looks);
+        view.GroupDescriptions.Add(new System.Windows.Data.PropertyGroupDescription(nameof(LookViewModel.Category)));
+        // "None" and the chosen look always stay visible, whatever brand is filtered
+        view.Filter = o => o is LookViewModel l && (SelectedCategory == AllCategories || l.Lut == null || l.Category == SelectedCategory || l == SelectedLook);
+        LooksView = view;
         Sources =
         [
             new(SourceMode.CameraJpeg, "Camera JPG", PickSource),
@@ -119,6 +125,12 @@ public sealed partial class AdjustViewModel : ObservableObject, IDisposable
     public IReadOnlyList<SliderViewModel> LightSliders { get; }
     public IReadOnlyList<SliderViewModel> ColourSliders { get; }
     public ObservableCollection<LookViewModel> Looks { get; } = new();
+    /// <summary>Looks grouped by brand, filtered by <see cref="SelectedCategory"/>.</summary>
+    public System.ComponentModel.ICollectionView LooksView { get; }
+    public const string AllCategories = "All brands";
+    [ObservableProperty] IReadOnlyList<string> _categories = [AllCategories];
+    [ObservableProperty] string _selectedCategory = AllCategories;
+    partial void OnSelectedCategoryChanged(string value) => LooksView.Refresh();
     public IReadOnlyList<CubeLut> Luts { get; private set; } = [];
     public CubeLut? CurrentLut => Luts.Find(Settings.LutPath);
 
@@ -179,8 +191,10 @@ public sealed partial class AdjustViewModel : ObservableObject, IDisposable
         var selectedPath = Settings.LutPath;
         _suppress = true;
         Looks.Clear();
-        Looks.Add(new LookViewModel("None", null));
-        foreach (var l in Luts) Looks.Add(new LookViewModel(l.Name, l));
+        Looks.Add(new LookViewModel("None", null, ""));
+        foreach (var l in Luts) Looks.Add(new LookViewModel(l.Name, l, l.Category));
+        Categories = [AllCategories, .. Luts.Select(l => l.Category).Distinct()];
+        if (!Categories.Contains(SelectedCategory)) SelectedCategory = AllCategories;
         SelectedLook = Looks.FirstOrDefault(l => l.Lut?.Path == selectedPath) ?? Looks[0];
         _suppress = false;
         if (_lutLibrary.Errors.Count > 0)
