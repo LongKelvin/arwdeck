@@ -12,11 +12,11 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $config = if ($Release) { 'Release' } else { 'Debug' }
-$app = "$PSScriptRoot\src\SonyMediaManager.App\SonyMediaManager.App.csproj"
-$exe = "$PSScriptRoot\src\SonyMediaManager.App\bin\$config\net10.0-windows\SonyMediaManager.exe"
+$app = "$PSScriptRoot\src\Darkslide.App\Darkslide.App.csproj"
+$exe = "$PSScriptRoot\src\Darkslide.App\bin\$config\net10.0-windows\Darkslide.exe"
 
 # A running copy locks the exe and the build fails to overwrite it.
-Get-Process SonyMediaManager -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$PSScriptRoot\*" } | ForEach-Object {
+Get-Process Darkslide -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$PSScriptRoot\*" } | ForEach-Object {
     Write-Host "Closing running dev instance (pid $($_.Id))"
     $_ | Stop-Process -Force
     $_.WaitForExit()

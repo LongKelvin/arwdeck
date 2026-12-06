@@ -1,14 +1,15 @@
-# Sony Media Manager
+# Darkslide
 
-<img src="brand/png/icon-256.png" width="96" alt="Sony Media Manager logo: a viewfinder framing a banded sunset">
+<img src="brand/png/icon-256.png" width="96" alt="Darkslide logo: a viewfinder framing a banded sunset">
 
 A personal project: the Windows app I use with my own Sony a6400 to view, delete, edit and export what's on the card.
+Darkslide is an independent project, not affiliated with or endorsed by Sony.
 
 ## Features
 
 * **Safe delete.** Deleting files in Explorer leaves "?" / error entries in the camera's playback, because the camera keeps its own
   indexes on the card. The app also updates the movie index (`MEDIAPRO.XML`) and resets the photo database when it's empty.
-  Card metadata is backed up first to `%LOCALAPPDATA%\SonyMediaManager\metadata-backups`.
+  Card metadata is backed up first to `%LOCALAPPDATA%\Darkslide\metadata-backups`.
   If photos remain after a delete, run **MENU → Setup → Recover Image DB** once on the camera.
 * **Gallery** of photos and videos grouped by shooting day: thumbnails appear instantly, sharpen in the background and are cached.
 * **Edit and batch looks**: 148 LUTs grouped by brand (film stocks, Sony / Canon / Nikon picture styles, Sony community recipes, S-Log to Rec.709) plus your own `.cube` files, light and colour sliders, from the camera JPG or the RAW.
@@ -20,10 +21,10 @@ Connect the camera with **MENU → Setup → USB Connection → Mass Storage**, 
 
 ## Install
 
-Download from [Releases](https://github.com/LongKelvin/sony-media-manager/releases):
+Download from [Releases](https://github.com/LongKelvin/darkslide/releases):
 
-* `sony-media-manager-setup-<version>-standalone.exe`: everything included, nothing else to install.
-* `sony-media-manager-setup-<version>.exe`: smaller, needs the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) (x64).
+* `darkslide-setup-<version>-standalone.exe`: everything included, nothing else to install.
+* `darkslide-setup-<version>.exe`: smaller, needs the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) (x64).
 
 ## Build
 
@@ -32,15 +33,15 @@ installer\build.ps1
 ```
 
 This publishes the app and builds both installers into `installer\output` (requires [Inno Setup 6](https://jrsoftware.org/isdl.php)).
-For a quick build: `dotnet build SonyMediaManager.sln`, or `.\dev_build.ps1` to build Debug and run the app (`-Release`, `-NoRun`, `-Clean`; see the script header). The version number is in `Directory.Build.props`.
+For a quick build: `dotnet build Darkslide.sln`, or `.\dev_build.ps1` to build Debug and run the app (`-Release`, `-NoRun`, `-Clean`; see the script header). The version number is in `Directory.Build.props`.
 
 ## Architecture
 
 | Project | What's in it |
 |---|---|
-| `src/SonyMediaManager.Core` | No UI. Card scan and safe delete (`SonyCard`), colour engine, LUTs, pixel buffers, export options and naming, settings model, interfaces (`IImageLoader`, `IImageEncoder`, `ILutLibrary`, `ISettingsStore`) and use cases (`ExportService`, `FileCopier`). |
-| `src/SonyMediaManager.Infrastructure` | WIC decoding and bionz-cli RAW develop, ImageMagick encoding, LUT library, JSON settings, thumbnail disk cache, DI registration (`AddMediaServices`). |
-| `src/SonyMediaManager.App` | WPF, MVVM ([CommunityToolkit.Mvvm](https://learn.microsoft.com/dotnet/communitytoolkit/mvvm/)). `Views` (windows and XAML only), `ViewModels`, `Services` (dialogs, windows, shell, drive monitor, thumbnails, export), `Behaviors`, `Converters`, `Themes`. |
+| `src/Darkslide.Core` | No UI. Card scan and safe delete (`SonyCard`), colour engine, LUTs, pixel buffers, export options and naming, settings model, interfaces (`IImageLoader`, `IImageEncoder`, `ILutLibrary`, `ISettingsStore`) and use cases (`ExportService`, `FileCopier`). |
+| `src/Darkslide.Infrastructure` | WIC decoding and bionz-cli RAW develop, ImageMagick encoding, LUT library, JSON settings, thumbnail disk cache, DI registration (`AddMediaServices`). |
+| `src/Darkslide.App` | WPF, MVVM ([CommunityToolkit.Mvvm](https://learn.microsoft.com/dotnet/communitytoolkit/mvvm/)). `Views` (windows and XAML only), `ViewModels`, `Services` (dialogs, windows, shell, drive monitor, thumbnails, export), `Behaviors`, `Converters`, `Themes`. |
 
 `tools/lutgen` generates the built-in camera-maker and recipe looks (`dotnet run tools/lutgen/LutGen.cs`); sources and credits are in `luts/SOURCES.md`.
 
