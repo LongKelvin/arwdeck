@@ -128,6 +128,14 @@
                                 <Button Content="GitHub" Style="{StaticResource Tool}" Tag="&#xE8A7;" Height="32" BorderThickness="1"
                                         BorderBrush="{DynamicResource LineBrush}" Command="{Binding OpenGitHubCommand}" ToolTip="https://github.com/LongKelvin"/>
                             </StackPanel>
+                            <!-- Required by CC BY-SA 4.0 for the film emulation looks (see luts\SOURCES.md) -->
+                            <TextBlock FontSize="11.5" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,14,0,0" LineHeight="17">
+                                Film emulation looks by
+                                <Hyperlink Command="{Binding OpenUrlCommand}" CommandParameter="https://blog.patdavid.net/2013/08/film-emulation-presets-in-gmic-gimp.html">Pat David</Hyperlink>,
+                                via the <Hyperlink Command="{Binding OpenUrlCommand}" CommandParameter="https://github.com/cyangraphics/clut">HaldCLUT Presets collection</Hyperlink>,
+                                licensed <Hyperlink Command="{Binding OpenUrlCommand}" CommandParameter="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</Hyperlink>;
+                                converted to .cube and resampled to 33×33×33. Film stock names only describe the look; no affiliation with or endorsement by their trademark owners.
+                            </TextBlock>
                         </StackPanel>
                     </DockPanel>
                 </Border>
