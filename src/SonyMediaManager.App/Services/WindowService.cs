@@ -34,7 +34,7 @@ public sealed class WindowService(IServiceProvider services) : IWindowService
 
     public MediaItemViewModel? ShowPreview(IReadOnlyList<MediaItemViewModel> items, int index)
     {
-        var vm = new PreviewViewModel(items, index);
+        var vm = ActivatorUtilities.CreateInstance<PreviewViewModel>(services, items, index);
         new PreviewWindow(vm) { Owner = DialogService.Owner }.ShowDialog();
         return vm.DeleteRequested;
     }

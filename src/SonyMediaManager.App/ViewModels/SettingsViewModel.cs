@@ -113,6 +113,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     }
 
     [RelayCommand] void OpenGitHub() => _shell.OpenUrl(GitHubUrl);
+    [RelayCommand] void OpenUrl(string url) => _shell.OpenUrl(url);
 
     /// <summary>Persists everything (export defaults are edited in place).</summary>
     public void Save() => _settings.Save();

@@ -37,6 +37,8 @@
                 <Setter Property="IsChecked" Value="{Binding IsChecked, Mode=OneWay}"/>
                 <Setter Property="IsEnabled" Value="{Binding IsEnabled}"/>
                 <Setter Property="InputGestureText" Value="{Binding InputGesture}"/>
+                <Setter Property="ItemsSource" Value="{Binding Children}"/>
+                <Setter Property="ItemContainerStyle" Value="{DynamicResource EntryItem}"/>
                 <Style.Triggers>
                     <DataTrigger Binding="{Binding IsSeparator}" Value="True">
                         <Setter Property="Template">

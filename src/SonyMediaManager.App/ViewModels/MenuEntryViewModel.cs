@@ -7,6 +7,8 @@ public sealed record MenuEntryViewModel(string Header, ICommand? Command = null,
                                         bool IsEnabled = true, string? InputGesture = null)
 {
     public object? Parameter { get; init; }
+    /// <summary>Submenu entries (e.g. looks of one brand).</summary>
+    public IReadOnlyList<MenuEntryViewModel>? Children { get; init; }
     public bool IsSeparator { get; private init; }
     public static MenuEntryViewModel Separator { get; } = new("") { IsSeparator = true };
 }

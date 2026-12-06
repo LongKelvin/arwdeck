@@ -324,7 +324,10 @@ public sealed partial class MainViewModel : ObservableObject
     async Task BuildQuickLooksAsync()
     {
         var luts = await _luts.GetAsync();
-        QuickLooks = luts.Select(l => new MenuEntryViewModel(l.Name, QuickExportCommand) { Parameter = l }).ToList();
+        // One submenu per brand (luts arrive sorted by brand, then name)
+        QuickLooks = luts.GroupBy(l => l.Category)
+            .Select(g => new MenuEntryViewModel(g.Key) { Children = g.Select(l => new MenuEntryViewModel(l.Name, QuickExportCommand) { Parameter = l }).ToList() })
+            .ToList();
     }
 
     /// <summary>One look on every selected photo, straight to export (no editor).</summary>
