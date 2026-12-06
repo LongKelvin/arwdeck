@@ -2,11 +2,11 @@ using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.IO;
 using System.Windows;
-using A6400MediaManager.Core;
+using SonyMediaManager.Core;
 using FluentDialogs.Enums;
 using FluentDialogs.Models;
 
-namespace A6400MediaManager;
+namespace SonyMediaManager;
 
 public sealed record ExportJob(MediaItem Item, EditSettings Settings, CubeLut? Lut);
 

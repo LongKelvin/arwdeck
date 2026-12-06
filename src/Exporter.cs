@@ -1,9 +1,9 @@
 using System.IO;
-using A6400MediaManager.Core;
+using SonyMediaManager.Core;
 using ImageMagick;
 using ImageMagick.Formats;
 
-namespace A6400MediaManager;
+namespace SonyMediaManager;
 
 public enum ExportFormat { Jpeg, Tiff, Png, OriginalsOnly }
 
@@ -91,7 +91,7 @@ public static class Exporter
                 if (src.GetExifProfile() is { } exif)
                 {
                     exif.SetValue(ExifTag.Orientation, (ushort)1);
-                    exif.SetValue(ExifTag.Software, "a6400 Media Manager");
+                    exif.SetValue(ExifTag.Software, "Sony Media Manager");
                     exif.SetValue(ExifTag.PixelXDimension, (Number)image.Width);
                     exif.SetValue(ExifTag.PixelYDimension, (Number)image.Height);
                     exif.RemoveThumbnail(); // stale, unedited
@@ -135,7 +135,7 @@ public static class Exporter
         var make = Str(ExifTag.Make); var model = Str(ExifTag.Model);
         if (make != null) image.SetAttribute("tiff:make", make);
         if (model != null) image.SetAttribute("tiff:model", model);
-        image.SetAttribute("tiff:software", "a6400 Media Manager");
+        image.SetAttribute("tiff:software", "Sony Media Manager");
 
         string? date = null;
         if (Str(ExifTag.DateTimeOriginal) is { } d &&
@@ -150,7 +150,7 @@ public static class Exporter
         A("exif:DateTimeOriginal", date); A("xmp:CreateDate", date);
         A("exif:ExposureTime", Rat(ExifTag.ExposureTime)); A("exif:FNumber", Rat(ExifTag.FNumber));
         A("exif:FocalLength", Rat(ExifTag.FocalLength)); A("exif:ExposureBiasValue", SRat(ExifTag.ExposureBiasValue));
-        A("exifEX:LensModel", Str(ExifTag.LensModel)); A("xmp:CreatorTool", "a6400 Media Manager");
+        A("exifEX:LensModel", Str(ExifTag.LensModel)); A("xmp:CreatorTool", "Sony Media Manager");
         var iso = exif.GetValue(ExifTag.ISOSpeedRatings)?.Value?.FirstOrDefault();
         var isoXml = iso is > 0 ? $"<exif:ISOSpeedRatings><rdf:Seq><rdf:li>{iso}</rdf:li></rdf:Seq></exif:ISOSpeedRatings>" : "";
 

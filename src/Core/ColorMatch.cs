@@ -1,4 +1,4 @@
-namespace A6400MediaManager.Core;
+namespace SonyMediaManager.Core;
 
 /// <summary>
 /// Global colour transform that makes a RAW develop look like the camera's own JPEG

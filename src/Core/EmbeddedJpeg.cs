@@ -1,5 +1,5 @@
 ﻿using System.IO;
-namespace A6400MediaManager.Core;
+namespace SonyMediaManager.Core;
 
 /// <summary>
 /// Reads JPEG images embedded in camera files without decoding the full image:

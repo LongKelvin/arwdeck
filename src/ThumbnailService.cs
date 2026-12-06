@@ -5,7 +5,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 
-namespace A6400MediaManager;
+namespace SonyMediaManager;
 
 /// <summary>
 /// Loads thumbnails on demand, newest request first (LIFO), so the tiles on screen win over
@@ -23,8 +23,7 @@ public static class ThumbnailService
     static int _generation;
     static Dispatcher? _ui;
 
-    public static string CacheDir => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "A6400MediaManager", "thumbs");
+    public static string CacheDir => AppPaths.Combine("thumbs");
 
     public static void Start(Dispatcher ui)
     {

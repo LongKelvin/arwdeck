@@ -3,9 +3,9 @@ using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
-using A6400MediaManager.Core;
+using SonyMediaManager.Core;
 
-namespace A6400MediaManager;
+namespace SonyMediaManager;
 
 public partial class PreviewWindow : Theming.ChromeWindow
 {

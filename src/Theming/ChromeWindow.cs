@@ -5,7 +5,7 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Shell;
 
-namespace A6400MediaManager.Theming;
+namespace SonyMediaManager.Theming;
 
 /// <summary>
 /// Window with the app's own title bar (<see cref="TitleBar"/>): keeps Windows 11 rounded corners, shadow,

@@ -5,9 +5,9 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
-using A6400MediaManager.Core;
+using SonyMediaManager.Core;
 
-namespace A6400MediaManager;
+namespace SonyMediaManager;
 
 /// <summary>Per-photo editor. Independent top-level window (own taskbar button), several can be open.</summary>
 public partial class EditorWindow : Theming.ChromeWindow

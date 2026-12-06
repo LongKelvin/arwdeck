@@ -1,8 +1,8 @@
-<t:ChromeWindow x:Class="A6400MediaManager.EditorWindow"
+<t:ChromeWindow x:Class="SonyMediaManager.EditorWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:t="clr-namespace:A6400MediaManager.Theming"
-        xmlns:local="clr-namespace:A6400MediaManager"
+        xmlns:t="clr-namespace:SonyMediaManager.Theming"
+        xmlns:local="clr-namespace:SonyMediaManager"
         Title="Edit" Width="1440" Height="900" MinWidth="1000" MinHeight="600" WindowStartupLocation="CenterScreen"
         ShowInTaskbar="True" PreviewKeyDown="Window_KeyDown">
     <Window.Resources>

@@ -3,19 +3,20 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Shapes;
-using A6400MediaManager.Theming;
+using SonyMediaManager.Theming;
 
-namespace A6400MediaManager;
+namespace SonyMediaManager;
 
 public partial class SettingsWindow : ChromeWindow
 {
     static SettingsWindow? _open;
 
     /// <summary>One settings window at a time; brings it forward if already open.</summary>
-    public static void ShowSingle(Window? owner)
+    public static void ShowSingle(Window? owner, bool about = false)
     {
-        if (_open != null) { _open.Activate(); return; }
+        if (_open != null) { _open.Activate(); if (about) _open.AboutSection.BringIntoView(); return; }
         _open = new SettingsWindow();
+        if (about) _open.Loaded += (_, _) => _open?.AboutSection.BringIntoView();
         if (owner != null && owner.IsVisible) _open.Owner = owner;
         _open.Closed += (_, _) => { _open = null; AppSettings.Current.Save(); };
         _open.Show();
@@ -26,6 +27,7 @@ public partial class SettingsWindow : ChromeWindow
     public SettingsWindow()
     {
         InitializeComponent();
+        VersionText.Text = VersionString;
         var s = AppSettings.Current;
 
         foreach (var (mode, label, note, a, b) in new[]
@@ -117,6 +119,20 @@ public partial class SettingsWindow : ChromeWindow
     }
 
     void Done_Click(object sender, RoutedEventArgs e) => Close();
+
+    public const string GitHubUrl = "https://github.com/LongKelvin";
+
+    void GitHub_Click(object sender, RoutedEventArgs e) =>
+        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(GitHubUrl) { UseShellExecute = true });
+
+    public static string VersionString
+    {
+        get
+        {
+            var v = System.Reflection.Assembly.GetEntryAssembly()?.GetName().Version;
+            return v == null ? "" : $"Version {v.Major}.{v.Minor}.{v.Build}";
+        }
+    }
 
     // ------------------------------------------------------------ templates
 

@@ -3,7 +3,7 @@ using System.IO;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
-namespace A6400MediaManager.Core;
+namespace SonyMediaManager.Core;
 
 /// <summary>3D LUT from an Adobe/Resolve .cube file (domain 0..1, red index fastest).</summary>
 public sealed class CubeLut

@@ -5,7 +5,7 @@ using FluentDialogs.Enums;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Win32;
 
-namespace A6400MediaManager.Theming;
+namespace SonyMediaManager.Theming;
 
 /// <summary>
 /// "Safelight" theme, v2 ("contact sheet"). Principles, so the UI never competes with the photos:

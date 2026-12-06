@@ -2,11 +2,11 @@ using System.IO;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace A6400MediaManager.Theming;
+namespace SonyMediaManager.Theming;
 
 public enum AppTheme { System, Light, Dark }
 
-/// <summary>User preferences, saved as JSON in %LOCALAPPDATA%\A6400MediaManager\settings.json.</summary>
+/// <summary>User preferences, saved as JSON in %LOCALAPPDATA%\SonyMediaManager\settings.json.</summary>
 public sealed class AppSettings
 {
     public AppTheme Theme { get; set; } = AppTheme.System;
@@ -15,8 +15,7 @@ public sealed class AppSettings
     public double TileSize { get; set; } = 184;
     public ExportOptions Export { get; set; } = new();
 
-    static string FilePath => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "A6400MediaManager", "settings.json");
+    static string FilePath => AppPaths.Combine("settings.json");
 
     static readonly JsonSerializerOptions Json = new() { WriteIndented = true, Converters = { new JsonStringEnumConverter() } };
 

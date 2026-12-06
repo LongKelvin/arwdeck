@@ -1,14 +1,13 @@
 using System.IO;
-using A6400MediaManager.Core;
+using SonyMediaManager.Core;
 
-namespace A6400MediaManager;
+namespace SonyMediaManager;
 
 /// <summary>All looks (.cube), parsed once per app run and shared by every window.</summary>
 public static class LutLibrary
 {
     public static string BuiltInDir => Path.Combine(AppContext.BaseDirectory, "luts");
-    public static string UserDir => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "A6400MediaManager", "luts");
+    public static string UserDir => AppPaths.Combine("luts");
 
     static Task<IReadOnlyList<CubeLut>>? _load;
     public static List<string> Errors { get; } = new();

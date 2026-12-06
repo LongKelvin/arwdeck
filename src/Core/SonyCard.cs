@@ -2,7 +2,7 @@ using System.IO;
 using System.Text;
 using System.Xml.Linq;
 
-namespace A6400MediaManager.Core;
+namespace SonyMediaManager.Core;
 
 public enum MediaKind { Photo, Video, AvchdVideo }
 

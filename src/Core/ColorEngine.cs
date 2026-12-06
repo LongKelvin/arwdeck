@@ -1,4 +1,4 @@
-namespace A6400MediaManager.Core;
+namespace SonyMediaManager.Core;
 
 /// <summary>Which file a photo is developed from.</summary>
 public enum SourceMode

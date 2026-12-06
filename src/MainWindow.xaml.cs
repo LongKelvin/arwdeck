@@ -7,17 +7,16 @@ using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
-using A6400MediaManager.Core;
-using A6400MediaManager.Theming;
+using SonyMediaManager.Core;
+using SonyMediaManager.Theming;
 using FluentDialogs.Enums;
 using FluentDialogs.Models;
 
-namespace A6400MediaManager;
+namespace SonyMediaManager;
 
 public partial class MainWindow : ChromeWindow
 {
-    static readonly string BackupRoot = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "A6400MediaManager", "metadata-backups");
+    static readonly string BackupRoot = AppPaths.Combine("metadata-backups");
 
     ObservableCollection<ItemViewModel> _view = new();
     List<ItemViewModel> _all = new();
@@ -55,7 +54,7 @@ public partial class MainWindow : ChromeWindow
         _driveTimer.Tick += (_, _) => { if (!_busy && !_fixedFolder) RefreshDrives(); };
         Loaded += (_, _) =>
         {
-            // Optional: A6400MediaManager.exe "X:\" opens a specific card/folder (e.g. a card reader shown as a fixed disk).
+            // Optional: SonyMediaManager.exe "X:\" opens a specific card/folder (e.g. a card reader shown as a fixed disk).
             var arg = Environment.GetCommandLineArgs().Skip(1).FirstOrDefault();
             if (arg != null && Directory.Exists(arg) && SonyCard.LooksLikeSonyCard(arg)) { _fixedFolder = true; LoadCard(Path.GetFullPath(arg)); }
             else RefreshDrives();
@@ -138,6 +137,8 @@ public partial class MainWindow : ChromeWindow
         CardMenu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
         CardMenu.IsOpen = true;
     }
+
+    void About_Click(object sender, RoutedEventArgs e) => SettingsWindow.ShowSingle(this, about: true);
 
     void Refresh_Click(object sender, RoutedEventArgs e)
     {

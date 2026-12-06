@@ -4,9 +4,9 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
-using A6400MediaManager.Core;
+using SonyMediaManager.Core;
 
-namespace A6400MediaManager;
+namespace SonyMediaManager;
 
 /// <summary>
 /// Reuses full-size pixel buffers during batch export. Every a6400 photo is the same size, so a handful of
@@ -292,7 +292,7 @@ public static class ImageIO
 
         // Uncompressed TIFF: bionz-cli writes it slightly faster than PNG, and reading it back is a memcpy
         // instead of inflating ~40 MB of PNG.
-        var tmp = Path.Combine(Path.GetTempPath(), "a6400mm-" + Guid.NewGuid().ToString("N") + ".tif");
+        var tmp = Path.Combine(Path.GetTempPath(), "sonymm-" + Guid.NewGuid().ToString("N") + ".tif");
         try
         {
             RawGate.Wait(ct);

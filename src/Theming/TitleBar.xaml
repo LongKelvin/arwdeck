@@ -1,10 +1,10 @@
-<UserControl x:Class="A6400MediaManager.Theming.TitleBar"
+<UserControl x:Class="SonyMediaManager.Theming.TitleBar"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
              Height="44">
     <UserControl.Resources>
-        <ResourceDictionary Source="/A6400MediaManager;component/Theme.xaml"/>
+        <ResourceDictionary Source="/SonyMediaManager;component/Theme.xaml"/>
     </UserControl.Resources>
     <Border Background="{DynamicResource ChromeBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,0,1">
         <Grid>

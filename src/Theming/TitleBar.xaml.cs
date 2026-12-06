@@ -2,7 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 
-namespace A6400MediaManager.Theming;
+namespace SonyMediaManager.Theming;
 
 /// <summary>The app's title bar: logo, title, optional slots, theme + settings buttons, caption buttons.</summary>
 public partial class TitleBar : UserControl

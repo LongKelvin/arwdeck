@@ -4,7 +4,7 @@ using FluentDialogs.Abstractions;
 using FluentDialogs.Enums;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace A6400MediaManager;
+namespace SonyMediaManager;
 
 public partial class App : Application
 {

@@ -4,7 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using FluentDialogs.Models;
 
-namespace A6400MediaManager;
+namespace SonyMediaManager;
 
 /// <summary>Export settings UI, bound to an <see cref="ExportOptions"/>.</summary>
 public sealed class ExportOptionsPanel : StackPanel

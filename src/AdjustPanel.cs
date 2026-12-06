@@ -5,9 +5,9 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using System.Windows.Media;
-using A6400MediaManager.Core;
+using SonyMediaManager.Core;
 
-namespace A6400MediaManager;
+namespace SonyMediaManager;
 
 /// <summary>
 /// Source + look + sliders for one <see cref="EditSettings"/>. Shared by the editor and the batch window.
