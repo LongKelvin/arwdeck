@@ -95,7 +95,7 @@ public sealed class ThumbnailService
             if (job.gen != _generation || job.vm.HasThumbnail) continue;
             ImageSource? img = null;
             try { img = _cache.Load(job.vm.Item); } catch { }
-            if (img != null) _ui.BeginInvoke(() => { if (job.gen == _generation) Set(job.vm, img); }, DispatcherPriority.Background);
+            if (img != null) _ = _ui.BeginInvoke(() => { if (job.gen == _generation) Set(job.vm, img); }, DispatcherPriority.Background);
         }
     }
 }

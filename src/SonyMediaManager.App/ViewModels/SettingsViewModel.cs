@@ -77,9 +77,8 @@ public sealed partial class SettingsViewModel : ObservableObject
     void PickAccent(OptionViewModel o)
     {
         _settings.Current.Accent = ((AccentOptionViewModel)o).Hex;
-        _settings.Current.UseWindowsAccent = false;
-        SetProperty(ref _useWindowsAccent, false, nameof(UseWindowsAccent));
-        Apply();
+        if (UseWindowsAccent) UseWindowsAccent = false; // saves and applies (see OnUseWindowsAccentChanged)
+        else Apply();
     }
 
     partial void OnUseWindowsAccentChanged(bool value)
