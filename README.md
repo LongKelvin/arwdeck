@@ -59,3 +59,7 @@ Dependencies point inwards: App → Infrastructure → Core. View models get the
 ## Author
 
 Kelvin (Long Kelvin), [github.com/LongKelvin](https://github.com/LongKelvin)
+
+## License
+
+Source-available under the [Apache License 2.0 with the Commons Clause](LICENSE): free to use, modify and share, including inside companies, but not to sell the software or offer it as a paid service. Third-party LUTs keep their own license (CC BY-SA 4.0), see [NOTICE](NOTICE).
