@@ -56,7 +56,7 @@ public sealed class DialogService(IMessageBoxService box, ISettingsStore setting
             Owner = Owner,
             Title = title,
             Message = message,
-            Content = new ExportOptionsPanel(opts),
+            Content = new Views.ExportOptionsView { DataContext = new ExportOptionsViewModel(opts, this) },
             ContentWidth = 460,
             Buttons = MessageBoxButtons.OKCancel,
         });

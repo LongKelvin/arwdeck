@@ -228,13 +228,13 @@ public partial class EditorWindow : Theming.ChromeWindow
     async void ExportOne_Click(object sender, RoutedEventArgs e)
     {
         if (_current == null) return;
-        var o = await ExportOptionsPanel.AskAsync(this, "Export this photo", Current.Vm.Name);
+        var o = await App.Get<IDialogService>().AskExportOptionsAsync("Export this photo", Current.Vm.Name);
         if (o != null) await BatchRunner.RunAsync(this, new[] { Job(Current) }, o);
     }
 
     async void ExportAll_Click(object sender, RoutedEventArgs e)
     {
-        var o = await ExportOptionsPanel.AskAsync(this, $"Export {_strip.Count} photos",
+        var o = await App.Get<IDialogService>().AskExportOptionsAsync($"Export {_strip.Count} photos",
             _batch ? "The same look is applied to every photo." : "Each photo is exported with its own settings.");
         if (o != null) await BatchRunner.RunAsync(this, _strip.Select(Job).ToList(), o);
     }

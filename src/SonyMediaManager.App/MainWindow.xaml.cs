@@ -362,7 +362,7 @@ public partial class MainWindow : ChromeWindow
     {
         var photos = SelectedPhotos;
         if (photos.Count == 0) return;
-        var o = await ExportOptionsPanel.AskAsync(this, $"Export {photos.Count} photo(s) with {lut.Name}",
+        var o = await App.Get<IDialogService>().AskExportOptionsAsync($"Export {photos.Count} photo(s) with {lut.Name}",
             "Source: camera JPG (the looks were designed on it). For RAW, use Batch look and choose the RAW source.");
         if (o == null) return;
         var jobs = photos.Select(p => new ExportJob(p.Item, new EditSettings { LutPath = lut.Path }, lut)).ToList();

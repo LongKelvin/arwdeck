@@ -80,7 +80,7 @@ public partial class SettingsWindow : ChromeWindow
             Swatches.Children.Add(swatch);
         }
 
-        ExportHost.Content = new ExportOptionsPanel(s.Export);
+        ExportHost.Content = new Views.ExportOptionsView { DataContext = new ExportOptionsViewModel(s.Export, App.Get<IDialogService>()) };
         UpdateCacheText();
         _loading = false;
     }
