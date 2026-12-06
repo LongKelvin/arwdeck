@@ -25,6 +25,7 @@ public partial class App : Application
                 o.UseSystemAccentColor = false;           // ThemeService sets the accent (Windows or preset)
             })
             .AddMediaServices()
+            .AddUiServices()
             .BuildServiceProvider();
 
         Theming.ThemeService.Initialize(Get<ISettingsStore>()); // Safelight tokens + Fluent controls + FluentDialogs, follows Windows live
