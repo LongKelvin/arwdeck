@@ -9,7 +9,7 @@ public static class UiServiceCollectionExtensions
         .AddSingleton<IDialogService, DialogService>()
         .AddSingleton<IShellService, ShellService>()
         .AddSingleton<IWindowService, WindowService>()
-        .AddSingleton<IDriveMonitor, PollingDriveMonitor>()
+        .AddSingleton<IDriveMonitor, DriveMonitor>()
         .AddSingleton<ExportCoordinator>()
         .AddTransient<MainViewModel>()
         .AddTransient<MainWindow>()
