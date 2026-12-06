@@ -50,7 +50,7 @@ public partial class MainWindow : ChromeWindow
         Bar.LeftContent = CardChip;
         Bar.CenterContent = FilterHost;
         Gallery.ItemsSource = _view;
-        ZoomSlider.Value = JsonSettingsStore.Instance.Current.TileSize;
+        ZoomSlider.Value = App.Get<ISettingsStore>().Current.TileSize;
         _driveTimer.Tick += (_, _) => { if (!_busy && !_fixedFolder) RefreshDrives(); };
         Loaded += (_, _) =>
         {
@@ -61,15 +61,15 @@ public partial class MainWindow : ChromeWindow
             _driveTimer.Start();
         };
         PreviewKeyDown += (_, e) => { if (e.Key == Key.F5) Refresh_Click(this, e); };
-        _ = LutLibrary.GetAsync().ContinueWith(_ => Dispatcher.BeginInvoke(BuildQuickLookMenu));
-        LutLibrary.Changed += () => Dispatcher.BeginInvoke(BuildQuickLookMenu);
-        Closing += (_, _) => JsonSettingsStore.Instance.Save();
+        _ = App.Get<ILutLibrary>().GetAsync().ContinueWith(_ => Dispatcher.BeginInvoke(BuildQuickLookMenu));
+        App.Get<ILutLibrary>().Changed += () => Dispatcher.BeginInvoke(BuildQuickLookMenu);
+        Closing += (_, _) => App.Get<ISettingsStore>().Save();
         UpdateButtons();
     }
 
     void Zoom_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
-        JsonSettingsStore.Instance.Current.TileSize = Math.Round(e.NewValue);
+        App.Get<ISettingsStore>().Current.TileSize = Math.Round(e.NewValue);
         LayoutTiles();
     }
 
@@ -347,7 +347,7 @@ public partial class MainWindow : ChromeWindow
 
     async void BuildQuickLookMenu()
     {
-        var luts = await LutLibrary.GetAsync();
+        var luts = await App.Get<ILutLibrary>().GetAsync();
         MiQuick.Items.Clear();
         foreach (var lut in luts)
         {

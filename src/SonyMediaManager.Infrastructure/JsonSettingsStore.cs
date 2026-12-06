@@ -2,13 +2,11 @@ using System.IO;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace SonyMediaManager;
+namespace SonyMediaManager.Infrastructure;
 
 /// <summary>Saves <see cref="AppSettings"/> as JSON in %LOCALAPPDATA%\SonyMediaManager\settings.json.</summary>
 public sealed class JsonSettingsStore : ISettingsStore
 {
-    // Temporary global access until every consumer gets it from DI.
-    public static JsonSettingsStore Instance { get; } = new();
 
     static string FilePath => AppPaths.Combine("settings.json");
     static readonly JsonSerializerOptions Json = new() { WriteIndented = true, Converters = { new JsonStringEnumConverter() } };

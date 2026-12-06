@@ -1,37 +1,37 @@
 using System.IO;
-using SonyMediaManager.Core;
 
-namespace SonyMediaManager;
+namespace SonyMediaManager.Infrastructure;
 
 /// <summary>All looks (.cube), parsed once per app run and shared by every window.</summary>
-public static class LutLibrary
+public sealed class LutLibrary : ILutLibrary
 {
     public static string BuiltInDir => Path.Combine(AppContext.BaseDirectory, "luts");
     public static string UserDir => AppPaths.Combine("luts");
 
-    static Task<IReadOnlyList<CubeLut>>? _load;
-    public static List<string> Errors { get; } = new();
+    Task<IReadOnlyList<CubeLut>>? _load;
+    readonly List<string> _errors = new();
+
+    public IReadOnlyList<string> Errors { get { lock (_errors) return _errors.ToList(); } }
 
     /// <summary>Starts loading in the background (call at startup); awaiting it again is free.</summary>
-    public static Task<IReadOnlyList<CubeLut>> GetAsync() => _load ??= Task.Run(LoadAll);
+    public Task<IReadOnlyList<CubeLut>> GetAsync() => _load ??= Task.Run(LoadAll);
 
-    public static event Action? Changed;
+    public event Action? Changed;
 
-    static IReadOnlyList<CubeLut> LoadAll()
+    IReadOnlyList<CubeLut> LoadAll()
     {
         var list = new List<CubeLut>();
         foreach (var f in new[] { BuiltInDir, UserDir }.Where(Directory.Exists).SelectMany(d => Directory.EnumerateFiles(d, "*.cube")))
         {
             try { list.Add(CubeLut.Load(f)); }
-            catch (Exception ex) { lock (Errors) Errors.Add($"{Path.GetFileName(f)}: {ex.Message}"); }
+            catch (Exception ex) { lock (_errors) _errors.Add($"{Path.GetFileName(f)}: {ex.Message}"); }
         }
         // later (user) entries override built-ins with the same name
         return list.GroupBy(l => l.Name, StringComparer.CurrentCultureIgnoreCase).Select(g => g.Last())
                    .OrderBy(l => l.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
     }
 
-    /// <summary>Validates, copies into the user folder and reloads. Returns the number added.</summary>
-    public static async Task<int> AddAsync(IEnumerable<string> files, Func<string, Exception, Task> onError)
+    public async Task<int> AddAsync(IEnumerable<string> files, Func<string, Exception, Task> onError)
     {
         Directory.CreateDirectory(UserDir);
         int added = 0;
@@ -53,7 +53,4 @@ public static class LutLibrary
         }
         return added;
     }
-
-    public static CubeLut? Find(IReadOnlyList<CubeLut> luts, string? path) =>
-        path == null ? null : luts.FirstOrDefault(l => string.Equals(l.Path, path, StringComparison.OrdinalIgnoreCase));
 }

@@ -1,6 +1,6 @@
 using System.IO;
 
-namespace SonyMediaManager;
+namespace SonyMediaManager.Infrastructure;
 
 /// <summary>Per-user data folder (settings, thumbnail cache, user LUTs, card metadata backups).</summary>
 public static class AppPaths

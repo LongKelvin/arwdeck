@@ -4,7 +4,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using SonyMediaManager.Core;
 
-namespace SonyMediaManager;
+namespace SonyMediaManager.Infrastructure;
 
 /// <summary>Small WIC decoding helpers for thumbnails and previews. Everything returned is frozen (thread-safe).</summary>
 public static class WpfBitmaps

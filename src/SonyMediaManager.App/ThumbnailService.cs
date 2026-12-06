@@ -1,8 +1,4 @@
-using System.IO;
-using System.Security.Cryptography;
-using System.Text;
 using System.Windows.Media;
-using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 
 namespace SonyMediaManager;
@@ -12,7 +8,7 @@ namespace SonyMediaManager;
 /// tiles that were scrolled past. The queue is bounded: when it overflows, the oldest requests
 /// (tiles scrolled past long ago) are dropped and simply re-requested if they come back on screen,
 /// so a fast fling through a big card doesn't queue minutes of USB reads.
-/// Results are cached on disk keyed by path + size + date, so reopening the same card is instant.
+/// Decoding and the disk cache are in <see cref="ThumbnailCache"/>.
 /// </summary>
 public static class ThumbnailService
 {
@@ -22,13 +18,12 @@ public static class ThumbnailService
     static readonly SemaphoreSlim Signal = new(0);
     static int _generation;
     static Dispatcher? _ui;
+    static ThumbnailCache _cache = null!;
 
-    public static string CacheDir => AppPaths.Combine("thumbs");
-
-    public static void Start(Dispatcher ui)
+    public static void Start(Dispatcher ui, ThumbnailCache cache)
     {
         _ui = ui;
-        Directory.CreateDirectory(CacheDir);
+        _cache = cache;
         for (int i = 0; i < Workers; i++) _ = Task.Run(WorkLoop);
     }
 
@@ -69,33 +64,8 @@ public static class ThumbnailService
             }
             if (job.gen != _generation || job.vm.HasThumbnail) continue;
             ImageSource? img = null;
-            try { img = LoadCached(job.vm); } catch { }
+            try { img = _cache.Load(job.vm.Item); } catch { }
             if (img != null) _ui?.BeginInvoke(() => job.vm.SetThumbnail(img), DispatcherPriority.Background);
         }
-    }
-
-    static ImageSource? LoadCached(ItemViewModel vm)
-    {
-        var src = vm.Item.ThumbnailSource;
-        if (src == null) return null;
-        var key = Convert.ToHexString(SHA1.HashData(Encoding.UTF8.GetBytes(
-            $"{src}|{vm.Item.TotalBytes}|{vm.Item.Taken.Ticks}|v2")));
-        var cached = Path.Combine(CacheDir, key + ".jpg");
-        if (File.Exists(cached))
-            return WpfBitmaps.Decode(File.ReadAllBytes(cached), 0);
-
-        var bmp = WpfBitmaps.LoadThumbnail(vm.Item);
-        if (bmp is BitmapSource bs)
-        {
-            try
-            {
-                var enc = new JpegBitmapEncoder { QualityLevel = 85 };
-                enc.Frames.Add(BitmapFrame.Create(bs));
-                using var fs = new FileStream(cached, FileMode.Create, FileAccess.Write, FileShare.None, 16384);
-                enc.Save(fs);
-            }
-            catch { try { File.Delete(cached); } catch { } }
-        }
-        return bmp;
     }
 }

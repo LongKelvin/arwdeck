@@ -53,9 +53,12 @@ public static class ThemeService
         ["Ok"] = "#4F7A45", ["BadgeRaw"] = "#E6C27A", ["BadgeJpg"] = "#F2F0EC", ["BadgeVideo"] = "#A9C3D6",
     };
 
-    public static void Initialize()
+    static ISettingsStore _settings = null!;
+
+    public static void Initialize(ISettingsStore settings)
     {
-        var s = JsonSettingsStore.Instance.Current;
+        _settings = settings;
+        var s = settings.Current;
         if (LegacyAccents.TryGetValue(s.Accent, out var mapped)) s.Accent = mapped;
         SystemEvents.UserPreferenceChanged += (_, e) =>
         {
@@ -65,10 +68,18 @@ public static class ThemeService
         Apply();
     }
 
+    /// <summary>Title-bar sun/moon button: switch to the opposite of what is showing and remember it.</summary>
+    public static void ToggleLightDark()
+    {
+        _settings.Current.Theme = IsDark ? AppTheme.Light : AppTheme.Dark;
+        _settings.Save();
+        Apply();
+    }
+
     /// <summary>Re-reads the saved settings and Windows, and restyles everything.</summary>
     public static void Apply()
     {
-        var s = JsonSettingsStore.Instance.Current;
+        var s = _settings.Current;
         IsDark = s.Theme switch { AppTheme.Light => false, AppTheme.Dark => true, _ => !WindowsUsesLightTheme() };
         var t = IsDark ? DarkTokens : LightTokens;
         var bg = Parse(t["Bg"]);

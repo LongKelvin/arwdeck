@@ -1,48 +1,13 @@
 using System.IO;
-using SonyMediaManager.Core;
 using ImageMagick;
 using ImageMagick.Formats;
 
-namespace SonyMediaManager;
+namespace SonyMediaManager.Infrastructure;
 
-public static class Exporter
+public sealed class MagickImageEncoder : IImageEncoder
 {
-    /// <summary>Renders and writes one photo. Returns the files written.</summary>
-    public static List<string> Export(MediaItem item, EditSettings s, CubeLut? lut, ExportOptions o, CancellationToken ct)
-    {
-        Directory.CreateDirectory(o.Folder);
-        var written = new List<string>();
-
-        if (o.Format != ExportFormat.OriginalsOnly)
-        {
-            var img = ImageIO.Load(item, s, 0, ct);
-            ct.ThrowIfCancellationRequested();
-            ColorEngine.Apply(img.Pixels, img.Width, img.Height, img.Stride, s, lut);
-            var path = ExportNaming.UniquePath(Path.Combine(o.Folder, ExportNaming.EditedName(item, s, lut, o)));
-            try { Write(img, path, o, item.JpegFile); }
-            finally { PixelPool.Return(img.Pixels); } // Magick copied it; the next photo reuses the buffer
-            written.Add(path);
-        }
-
-        if (o.CopyOriginalRaw || o.Format == ExportFormat.OriginalsOnly)
-            if (item.RawFile is { } raw) written.Add(CopyOriginal(raw, o.Folder));
-        if (o.CopyOriginalJpeg || (o.Format == ExportFormat.OriginalsOnly && item.RawFile == null))
-            if (item.JpegFile is { } jpg) written.Add(CopyOriginal(jpg, o.Folder));
-        return written;
-    }
-
-    static string CopyOriginal(string src, string folder)
-    {
-        var dest = Path.Combine(folder, Path.GetFileName(src));
-        if (File.Exists(dest) && new FileInfo(dest).Length == new FileInfo(src).Length) return dest; // already there
-        dest = ExportNaming.UniquePath(dest);
-        File.Copy(src, dest);
-        File.SetLastWriteTime(dest, File.GetLastWriteTime(src));
-        return dest;
-    }
-
     /// <summary>Encodes with ImageMagick, carrying the camera EXIF over (orientation reset: pixels are upright).</summary>
-    public static void Write(PixelImage img, string path, ExportOptions o, string? exifSource)
+    public void Write(PixelImage img, string path, ExportOptions o, string? exifSource)
     {
         using var image = new MagickImage(img.Pixels, new PixelReadSettings((uint)img.Width, (uint)img.Height, StorageType.Char, PixelMapping.BGRA));
         image.Alpha(AlphaAction.Off);

@@ -120,11 +120,11 @@ public sealed class AdjustPanel : StackPanel
         }) AddSlider(this, spec);
 
         Loaded += async (_, _) => await ReloadLooksAsync();
-        LutLibrary.Changed += () => Dispatcher.BeginInvoke(async () => await ReloadLooksAsync());
+        App.Get<ILutLibrary>().Changed += () => Dispatcher.BeginInvoke(async () => await ReloadLooksAsync());
     }
 
     public IReadOnlyList<CubeLut> Luts => _luts;
-    public CubeLut? CurrentLut => LutLibrary.Find(_luts, Settings.LutPath);
+    public CubeLut? CurrentLut => _luts.Find(Settings.LutPath);
 
     // ------------------------------------------------------------ binding
 
@@ -156,7 +156,7 @@ public sealed class AdjustPanel : StackPanel
     void UpdateSourceNote()
     {
         _sourceNote.Text = !_hasRaw ? "JPG only: no RAW for this shot."
-            : ImageIO.Bionz == null ? "bionz-cli.exe not found: RAW uses the 1616 px preview inside the ARW."
+            : !App.Get<IImageLoader>().HasRawDeveloper ? "bionz-cli.exe not found: RAW uses the 1616 px preview inside the ARW."
             : Settings.Source switch
             {
                 SourceMode.RawMatched when !_hasJpeg => "No JPG twin to match: uses Sony stock RAW develop.",
@@ -170,7 +170,7 @@ public sealed class AdjustPanel : StackPanel
 
     async Task ReloadLooksAsync()
     {
-        _luts = await LutLibrary.GetAsync();
+        _luts = await App.Get<ILutLibrary>().GetAsync();
         var selectedPath = Settings.LutPath;
         _suppress = true;
         _looks.Clear();
@@ -178,8 +178,8 @@ public sealed class AdjustPanel : StackPanel
         foreach (var l in _luts) _looks.Add(new LookEntry { Name = l.Name, Lut = l });
         _lookList.SelectedItem = _looks.FirstOrDefault(l => l.Lut?.Path == selectedPath) ?? _looks[0];
         _suppress = false;
-        if (LutLibrary.Errors.Count > 0)
-            App.Toasts.ShowWarning(string.Join("\n", LutLibrary.Errors.Take(3)), "Some LUTs couldn't be loaded");
+        if (App.Get<ILutLibrary>().Errors.Count > 0)
+            App.Toasts.ShowWarning(string.Join("\n", App.Get<ILutLibrary>().Errors.Take(3)), "Some LUTs couldn't be loaded");
         _ = RenderLookPreviewsAsync();
         Changed?.Invoke(false); // the current LUT object may now be resolvable
     }
@@ -188,7 +188,7 @@ public sealed class AdjustPanel : StackPanel
     {
         var dlg = new Microsoft.Win32.OpenFileDialog { Filter = "3D LUT (*.cube)|*.cube", Multiselect = true, Title = "Add looks (.cube)" };
         if (dlg.ShowDialog(Window.GetWindow(this)) != true) return;
-        var added = await LutLibrary.AddAsync(dlg.FileNames,
+        var added = await App.Get<ILutLibrary>().AddAsync(dlg.FileNames,
             (f, ex) => App.Dialogs.ErrorAsync($"{System.IO.Path.GetFileName(f)} can't be used as a look.\n{ex.Message}", ex));
         if (added > 0) App.Toasts.ShowSuccess($"{added} look(s) added.", "Looks");
     }

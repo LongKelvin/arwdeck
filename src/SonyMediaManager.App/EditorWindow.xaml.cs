@@ -99,11 +99,11 @@ public partial class EditorWindow : Theming.ChromeWindow
         _loadCts?.Cancel();
         var cts = _loadCts = new CancellationTokenSource();
         bool newPhoto = _baseKey.Split('|')[0] != entry.Vm.Item.Key;
-        SetBusy(SourceModes.IsRaw(mode) && ImageIO.Bionz != null ? "Developing RAW…" : "Loading…");
+        SetBusy(SourceModes.IsRaw(mode) && App.Get<IImageLoader>().HasRawDeveloper ? "Developing RAW…" : "Loading…");
         if (newPhoto) Preview.Source = entry.Vm.Thumbnail;
         try
         {
-            var img = await Task.Run(() => ImageIO.Load(entry.Vm.Item, s, PreviewSide, cts.Token), cts.Token);
+            var img = await Task.Run(() => App.Get<IImageLoader>().Load(entry.Vm.Item, s, PreviewSide, cts.Token), cts.Token);
             if (cts.IsCancellationRequested || entry != _current) return;
             _base = img;
             _baseKey = key;
@@ -147,7 +147,7 @@ public partial class EditorWindow : Theming.ChromeWindow
                 _renderPending = false;
                 var src = _base!; var wb = _wb!;
                 var s = S.Clone();
-                var lut = LutLibrary.Find(_adjust.Luts, s.LutPath);
+                var lut = _adjust.Luts.Find(s.LutPath);
                 if (_scratch == null || _scratch.Length != src.Pixels.Length) _scratch = GC.AllocateUninitializedArray<byte>(src.Pixels.Length);
                 var px = _scratch;
                 await Task.Run(() => ColorEngine.Apply(src.Pixels, px, src.Width, src.Height, src.Stride, s, lut));
@@ -239,5 +239,5 @@ public partial class EditorWindow : Theming.ChromeWindow
         if (o != null) await BatchRunner.RunAsync(this, _strip.Select(Job).ToList(), o);
     }
 
-    ExportJob Job(StripEntry e) => new(e.Vm.Item, e.Settings.Clone(), LutLibrary.Find(_adjust.Luts, e.Settings.LutPath));
+    ExportJob Job(StripEntry e) => new(e.Vm.Item, e.Settings.Clone(), _adjust.Luts.Find(e.Settings.LutPath));
 }

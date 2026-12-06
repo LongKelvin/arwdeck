@@ -5,7 +5,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using SonyMediaManager.Core;
 
-namespace SonyMediaManager;
+namespace SonyMediaManager.Infrastructure;
 
 /// <summary>WPF/WIC conversions for <see cref="PixelImage"/>.</summary>
 public static class PixelImageWpf
@@ -34,11 +34,11 @@ public static class PixelImageWpf
     }
 }
 
-public static class ImageIO
+public sealed class WicImageLoader : IImageLoader
 {
     // ------------------------------------------------------------------ RAW developer (bionz-cli)
 
-    static readonly Lazy<string?> BionzPath = new(() =>
+    readonly Lazy<string?> _bionzPath = new(() =>
     {
         string[] candidates =
         {
@@ -50,17 +50,20 @@ public static class ImageIO
     });
 
     /// <summary>bionz-cli.exe (ILCE-6400 stock colour model) if available, else null.</summary>
-    public static string? Bionz => BionzPath.Value;
+    public string? Bionz => _bionzPath.Value;
+    public bool HasRawDeveloper => Bionz != null;
 
     /// <summary>
     /// Concurrent RAW develops. bionz-cli decodes the ARW on the CPU (~1 s) and runs the chain on the GPU (~0.7 s),
     /// so a few processes overlap well: measured 2.0 s/photo alone, 1.0 s with 3, 0.83 s with 4 (RTX 5060 Ti, 28 threads).
     /// </summary>
-    public static readonly int RawSlots = Math.Clamp(Environment.ProcessorCount / 8, 1, 3);
-    static readonly SemaphoreSlim RawGate = new(RawSlots, RawSlots);
+    public int RawSlots { get; } = Math.Clamp(Environment.ProcessorCount / 8, 1, 3);
+    readonly SemaphoreSlim _rawGate;
+
+    public WicImageLoader() => _rawGate = new(RawSlots, RawSlots);
 
     // RAW->JPG colour fits are cheap but need the JPG decoded: cache per shot for preview + export.
-    static readonly ConcurrentDictionary<string, ColorMatch> MatchCache = new();
+    readonly ConcurrentDictionary<string, ColorMatch> _matchCache = new();
 
     // ------------------------------------------------------------------ loading
 
@@ -68,7 +71,7 @@ public static class ImageIO
     /// Loads a photo upright (EXIF orientation + user rotation applied) from the source the settings ask for.
     /// maxSide = 0 means full resolution.
     /// </summary>
-    public static PixelImage Load(MediaItem item, EditSettings s, int maxSide, CancellationToken ct = default)
+    public PixelImage Load(MediaItem item, EditSettings s, int maxSide, CancellationToken ct = default)
     {
         var mode = SourceModes.Effective(item, s.Source);
         PixelImage img;
@@ -81,7 +84,7 @@ public static class ImageIO
             img = DevelopRaw(raw, maxSide, ct);
             if (mode == SourceMode.RawMatched)
             {
-                var match = MatchCache.GetOrAdd(item.Key, _ =>
+                var match = _matchCache.GetOrAdd(item.Key, _ =>
                 {
                     // Fit on ~1500 px versions of both. For a full-size export the develop we already have is box-averaged
                     // down (one bionz run per photo instead of two); previews (<= 1800 px) use their develop as is.
@@ -148,7 +151,7 @@ public static class ImageIO
         return new PixelImage { Pixels = px, Width = w, Height = h };
     }
 
-    static PixelImage DevelopRaw(string arw, int maxSide, CancellationToken ct)
+    PixelImage DevelopRaw(string arw, int maxSide, CancellationToken ct)
     {
         var bionz = Bionz;
         if (bionz == null)
@@ -163,7 +166,7 @@ public static class ImageIO
         var tmp = Path.Combine(Path.GetTempPath(), "sonymm-" + Guid.NewGuid().ToString("N") + ".tif");
         try
         {
-            RawGate.Wait(ct);
+            _rawGate.Wait(ct);
             try
             {
                 var psi = new ProcessStartInfo(bionz)
@@ -182,7 +185,7 @@ public static class ImageIO
                 if (p.ExitCode != 0 || !File.Exists(tmp))
                     throw new InvalidOperationException("bionz-cli failed: " + errTask.Result.Trim());
             }
-            finally { RawGate.Release(); } // free the slot before the CPU-side read, so the next develop starts
+            finally { _rawGate.Release(); } // free the slot before the CPU-side read, so the next develop starts
 
             using var fs = new FileStream(tmp, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 20, FileOptions.SequentialScan);
             return CopyToPooled(BitmapDecoder.Create(fs, BitmapCreateOptions.IgnoreColorProfile, BitmapCacheOption.None).Frames[0]);

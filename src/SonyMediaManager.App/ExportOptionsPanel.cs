@@ -103,7 +103,7 @@ public sealed class ExportOptionsPanel : StackPanel
     /// <summary>Asks for export options in a Fluent dialog. Returns null when cancelled.</summary>
     public static async Task<ExportOptions?> AskAsync(Window owner, string title, string message)
     {
-        var opts = JsonSettingsStore.Instance.Current.Export.Clone();
+        var opts = App.Get<ISettingsStore>().Current.Export.Clone();
         var panel = new ExportOptionsPanel(opts);
         var result = await App.Dialogs.ShowAsync(new FluentMessageBoxOptions
         {
@@ -116,7 +116,7 @@ public sealed class ExportOptionsPanel : StackPanel
         });
         if (result != MessageBoxResult.OK) return null;
         if (string.IsNullOrWhiteSpace(opts.Folder)) return null;
-        JsonSettingsStore.Instance.Current.Export = opts.Clone(); JsonSettingsStore.Instance.Save();
+        App.Get<ISettingsStore>().Current.Export = opts.Clone(); App.Get<ISettingsStore>().Save();
         return opts;
     }
 }

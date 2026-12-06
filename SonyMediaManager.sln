@@ -9,6 +9,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SonyMediaManager.App", "src
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SonyMediaManager.Core", "src\SonyMediaManager.Core\SonyMediaManager.Core.csproj", "{C33CAF20-972D-439B-B31B-59EAF83B2210}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SonyMediaManager.Infrastructure", "src\SonyMediaManager.Infrastructure\SonyMediaManager.Infrastructure.csproj", "{C2AA9791-1CE8-4EE0-BBE5-D5BFD06879B6}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -43,6 +45,18 @@ Global
 		{C33CAF20-972D-439B-B31B-59EAF83B2210}.Release|x64.Build.0 = Release|Any CPU
 		{C33CAF20-972D-439B-B31B-59EAF83B2210}.Release|x86.ActiveCfg = Release|Any CPU
 		{C33CAF20-972D-439B-B31B-59EAF83B2210}.Release|x86.Build.0 = Release|Any CPU
+		{C2AA9791-1CE8-4EE0-BBE5-D5BFD06879B6}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{C2AA9791-1CE8-4EE0-BBE5-D5BFD06879B6}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{C2AA9791-1CE8-4EE0-BBE5-D5BFD06879B6}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{C2AA9791-1CE8-4EE0-BBE5-D5BFD06879B6}.Debug|x64.Build.0 = Debug|Any CPU
+		{C2AA9791-1CE8-4EE0-BBE5-D5BFD06879B6}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{C2AA9791-1CE8-4EE0-BBE5-D5BFD06879B6}.Debug|x86.Build.0 = Debug|Any CPU
+		{C2AA9791-1CE8-4EE0-BBE5-D5BFD06879B6}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{C2AA9791-1CE8-4EE0-BBE5-D5BFD06879B6}.Release|Any CPU.Build.0 = Release|Any CPU
+		{C2AA9791-1CE8-4EE0-BBE5-D5BFD06879B6}.Release|x64.ActiveCfg = Release|Any CPU
+		{C2AA9791-1CE8-4EE0-BBE5-D5BFD06879B6}.Release|x64.Build.0 = Release|Any CPU
+		{C2AA9791-1CE8-4EE0-BBE5-D5BFD06879B6}.Release|x86.ActiveCfg = Release|Any CPU
+		{C2AA9791-1CE8-4EE0-BBE5-D5BFD06879B6}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
