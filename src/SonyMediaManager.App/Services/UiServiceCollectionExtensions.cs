@@ -13,5 +13,7 @@ public static class UiServiceCollectionExtensions
         .AddSingleton<ExportCoordinator>()
         .AddTransient<MainViewModel>()
         .AddTransient<MainWindow>()
+        .AddTransient<AdjustViewModel>()
+        .AddTransient<EditorViewModel>()
         .AddTransient<SettingsViewModel>();
 }

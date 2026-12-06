@@ -39,6 +39,10 @@ public sealed class WindowService(IServiceProvider services) : IWindowService
         return vm.DeleteRequested;
     }
 
-    public void ShowEditor(IReadOnlyList<MediaItemViewModel> photos, MediaItemViewModel? start, bool batch) =>
-        new EditorWindow(photos, start, batch).Show();
+    public void ShowEditor(IReadOnlyList<MediaItemViewModel> photos, MediaItemViewModel? start, bool batch)
+    {
+        var vm = services.GetRequiredService<EditorViewModel>();
+        vm.Load(photos, start, batch);
+        new EditorWindow(vm).Show();
+    }
 }
