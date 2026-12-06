@@ -229,14 +229,14 @@ public partial class EditorWindow : Theming.ChromeWindow
     {
         if (_current == null) return;
         var o = await App.Get<IDialogService>().AskExportOptionsAsync("Export this photo", Current.Vm.Name);
-        if (o != null) await BatchRunner.RunAsync(this, new[] { Job(Current) }, o);
+        if (o != null) await App.Get<ExportCoordinator>().RunAsync(new[] { Job(Current) }, o);
     }
 
     async void ExportAll_Click(object sender, RoutedEventArgs e)
     {
         var o = await App.Get<IDialogService>().AskExportOptionsAsync($"Export {_strip.Count} photos",
             _batch ? "The same look is applied to every photo." : "Each photo is exported with its own settings.");
-        if (o != null) await BatchRunner.RunAsync(this, _strip.Select(Job).ToList(), o);
+        if (o != null) await App.Get<ExportCoordinator>().RunAsync(_strip.Select(Job).ToList(), o);
     }
 
     ExportJob Job(StripEntry e) => new(e.Vm.Item, e.Settings.Clone(), _adjust.Luts.Find(e.Settings.LutPath));

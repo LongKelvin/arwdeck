@@ -6,6 +6,7 @@ namespace SonyMediaManager.ViewModels;
 public sealed record MenuEntryViewModel(string Header, ICommand? Command = null, bool IsCheckable = false, bool IsChecked = false,
                                         bool IsEnabled = true, string? InputGesture = null)
 {
+    public object? Parameter { get; init; }
     public bool IsSeparator { get; private init; }
     public static MenuEntryViewModel Separator { get; } = new("") { IsSeparator = true };
 }

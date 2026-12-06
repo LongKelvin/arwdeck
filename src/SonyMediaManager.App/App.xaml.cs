@@ -31,6 +31,6 @@ public partial class App : Application
         Theming.ThemeService.Initialize(Get<ISettingsStore>()); // Safelight tokens + Fluent controls + FluentDialogs, follows Windows live
         ThumbnailService.Start(Dispatcher, Get<ThumbnailCache>());
         _ = Get<ILutLibrary>().GetAsync(); // parse the looks in the background while the gallery loads
-        new MainWindow().Show();
+        Get<MainWindow>().Show();
     }
 }
