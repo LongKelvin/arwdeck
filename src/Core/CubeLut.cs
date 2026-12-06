@@ -1,5 +1,7 @@
 using System.Globalization;
 using System.IO;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 
 namespace A6400MediaManager.Core;
 
@@ -21,27 +23,32 @@ public sealed class CubeLut
         int n = 0;
         string? title = null;
         float[] dmin = { 0, 0, 0 }, dmax = { 1, 1, 1 };
+        Span<Range> parts = stackalloc Range[5];
         foreach (var raw in File.ReadLines(path))
         {
-            var line = raw.Trim();
+            var line = raw.AsSpan().Trim();
             if (line.Length == 0 || line[0] == '#') continue;
+            int count = line.SplitAny(parts, " \t", StringSplitOptions.RemoveEmptyEntries);
             if (char.IsLetter(line[0]))
             {
-                var parts = line.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
-                switch (parts[0].ToUpperInvariant())
+                var key = line[parts[0]];
+                if (key.Equals("TITLE", StringComparison.OrdinalIgnoreCase)) title = line[5..].Trim().Trim('"').ToString();
+                else if (key.Equals("LUT_3D_SIZE", StringComparison.OrdinalIgnoreCase))
                 {
-                    case "TITLE": title = line[5..].Trim().Trim('"'); break;
-                    case "LUT_3D_SIZE": size = int.Parse(parts[1], CultureInfo.InvariantCulture); table = new float[size * size * size * 3]; break;
-                    case "LUT_1D_SIZE": throw new InvalidDataException("1D LUTs are not supported, use a 3D .cube.");
-                    case "DOMAIN_MIN": for (int i = 0; i < 3; i++) dmin[i] = float.Parse(parts[i + 1], CultureInfo.InvariantCulture); break;
-                    case "DOMAIN_MAX": for (int i = 0; i < 3; i++) dmax[i] = float.Parse(parts[i + 1], CultureInfo.InvariantCulture); break;
+                    size = int.Parse(line[parts[1]], CultureInfo.InvariantCulture);
+                    table = new float[size * size * size * 3];
                 }
+                else if (key.Equals("LUT_1D_SIZE", StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidDataException("1D LUTs are not supported, use a 3D .cube.");
+                else if (key.Equals("DOMAIN_MIN", StringComparison.OrdinalIgnoreCase))
+                    for (int i = 0; i < 3; i++) dmin[i] = float.Parse(line[parts[i + 1]], CultureInfo.InvariantCulture);
+                else if (key.Equals("DOMAIN_MAX", StringComparison.OrdinalIgnoreCase))
+                    for (int i = 0; i < 3; i++) dmax[i] = float.Parse(line[parts[i + 1]], CultureInfo.InvariantCulture);
                 continue;
             }
             if (table == null) throw new InvalidDataException("LUT_3D_SIZE must come before the data.");
-            var v = line.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
-            if (v.Length < 3 || n + 3 > table.Length) continue;
-            for (int i = 0; i < 3; i++) table[n++] = float.Parse(v[i], CultureInfo.InvariantCulture);
+            if (count < 3 || n + 3 > table.Length) continue;
+            for (int i = 0; i < 3; i++) table[n++] = float.Parse(line[parts[i]], NumberStyles.Float, CultureInfo.InvariantCulture);
         }
         if (table == null || size < 2 || n != table.Length)
             throw new InvalidDataException($"{System.IO.Path.GetFileName(path)}: incomplete 3D LUT ({n / 3} of {size * size * size} entries).");
@@ -53,7 +60,12 @@ public sealed class CubeLut
         return new CubeLut(name, path, size, table);
     }
 
-    /// <summary>Trilinear lookup; r,g,b in 0..1.</summary>
+    /// <summary>
+    /// Trilinear lookup; r,g,b in 0..1. Called once per pixel (24 M times per full-res export), so it is
+    /// written out flat: no closures, no bounds checks. Same arithmetic, in the same order, as before
+    /// (it must stay matched to lutapp.py's trilinear sampling).
+    /// </summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Sample(float r, float g, float b, out float or, out float og, out float ob)
     {
         int N = Size, m = N - 1;
@@ -61,22 +73,30 @@ public sealed class CubeLut
         int r0 = (int)fr, g0 = (int)fg, b0 = (int)fb;
         if (r0 >= m) r0 = m - 1; if (g0 >= m) g0 = m - 1; if (b0 >= m) b0 = m - 1;
         float dr = fr - r0, dg = fg - g0, db = fb - b0;
-        var t = Table;
-        int sR = 3, sG = N * 3, sB = N * N * 3;
-        int i000 = ((b0 * N + g0) * N + r0) * 3;
+        int sG = N * 3, sB = N * N * 3;
+        ref float p000 = ref Unsafe.Add(ref MemoryMarshal.GetArrayDataReference(Table), ((b0 * N + g0) * N + r0) * 3);
+        ref float p010 = ref Unsafe.Add(ref p000, sG);
+        ref float p001 = ref Unsafe.Add(ref p000, sB);
+        ref float p011 = ref Unsafe.Add(ref p001, sG);
+        or = Lerp3(ref p000, ref p010, ref p001, ref p011, 0, dr, dg, db);
+        og = Lerp3(ref p000, ref p010, ref p001, ref p011, 1, dr, dg, db);
+        ob = Lerp3(ref p000, ref p010, ref p001, ref p011, 2, dr, dg, db);
+    }
 
-        float L(int o, int c) => t[i000 + o + c];
-        float Lerp3(int c)
-        {
-            float c00 = L(0, c) + (L(sR, c) - L(0, c)) * dr;
-            float c10 = L(sG, c) + (L(sG + sR, c) - L(sG, c)) * dr;
-            float c01 = L(sB, c) + (L(sB + sR, c) - L(sB, c)) * dr;
-            float c11 = L(sB + sG, c) + (L(sB + sG + sR, c) - L(sB + sG, c)) * dr;
-            float c0 = c00 + (c10 - c00) * dg;
-            float c1 = c01 + (c11 - c01) * dg;
-            return c0 + (c1 - c0) * db;
-        }
-        or = Lerp3(0); og = Lerp3(1); ob = Lerp3(2);
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    static float Lerp3(ref float p000, ref float p010, ref float p001, ref float p011, int c, float dr, float dg, float db)
+    {
+        float a000 = Unsafe.Add(ref p000, c), a100 = Unsafe.Add(ref p000, c + 3);
+        float a010 = Unsafe.Add(ref p010, c), a110 = Unsafe.Add(ref p010, c + 3);
+        float a001 = Unsafe.Add(ref p001, c), a101 = Unsafe.Add(ref p001, c + 3);
+        float a011 = Unsafe.Add(ref p011, c), a111 = Unsafe.Add(ref p011, c + 3);
+        float c00 = a000 + (a100 - a000) * dr;
+        float c10 = a010 + (a110 - a010) * dr;
+        float c01 = a001 + (a101 - a001) * dr;
+        float c11 = a011 + (a111 - a011) * dr;
+        float c0 = c00 + (c10 - c00) * dg;
+        float c1 = c01 + (c11 - c01) * dg;
+        return c0 + (c1 - c0) * db;
     }
 
     public override string ToString() => Name;

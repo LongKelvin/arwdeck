@@ -30,9 +30,9 @@ public partial class SettingsWindow : ChromeWindow
 
         foreach (var (mode, label, note, a, b) in new[]
         {
-            (AppTheme.System, "System", "Follows Windows light / dark", "#F7F7F5", "#111214"),
-            (AppTheme.Light, "Light", "Bright, for daylight", "#F7F7F5", "#FFFFFF"),
-            (AppTheme.Dark, "Dark", "Darkroom, easy on photos", "#111214", "#1E1F23"),
+            (AppTheme.System, "System", "Follows Windows light / dark", ThemeService.LightTokens["Bg"], ThemeService.DarkTokens["Bg"]),
+            (AppTheme.Light, "Light", "Print grey, for daylight", ThemeService.LightTokens["Chrome"], ThemeService.LightTokens["Raised"]),
+            (AppTheme.Dark, "Dark", "Darkroom grey, easy on photos", ThemeService.DarkTokens["Chrome"], ThemeService.DarkTokens["Raised"]),
         })
         {
             var preview = new Grid { Height = 78 };

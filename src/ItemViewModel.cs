@@ -14,12 +14,14 @@ public sealed class ItemViewModel : INotifyPropertyChanged
 
     public string Name => Item.DisplayName;
     public string Badge => Item.Badge;
-    public Brush BadgeBrush => Item.Kind switch
+    /// <summary>Theme resource key of the badge colour (RAW ochre, JPG paper white, video steel).</summary>
+    public string BadgeKey => Item.Kind switch
     {
-        MediaKind.Photo when Item.HasRaw => Brushes.Gold,
-        MediaKind.Photo => Brushes.White,
-        _ => Brushes.LightSkyBlue,
+        MediaKind.Photo when Item.HasRaw => "BadgeRawBrush",
+        MediaKind.Photo => "BadgeJpgBrush",
+        _ => "BadgeVideoBrush",
     };
+    public Brush BadgeBrush => Application.Current.TryFindResource(BadgeKey) as Brush ?? Brushes.White;
     public Visibility PlayIconVisibility => Item.Kind == MediaKind.Photo ? Visibility.Collapsed : Visibility.Visible;
     public string Info => $"{Item.Taken:yyyy-MM-dd HH:mm} · {FormatSize(Item.TotalBytes)}";
     public string Time => Item.Taken.ToString("HH:mm");
@@ -27,13 +29,21 @@ public sealed class ItemViewModel : INotifyPropertyChanged
 
     ImageSource? _thumb;
     bool _requested;
+    LinkedListNode<ItemViewModel>? _lru;
+
+    // Decoded thumbnails kept in memory (UI thread only). Older ones are released and reloaded from the
+    // disk cache when their tile comes back on screen, so RAM stays flat however big the card is.
+    // Must stay well above the number of realized tiles (visible + one page of cache each way).
+    const int MaxLiveThumbnails = 320;
+    static readonly LinkedList<ItemViewModel> Live = new();
 
     /// <summary>Lazy: the first time a tile binds to it (i.e. becomes visible) a load is queued.</summary>
     public ImageSource? Thumbnail
     {
         get
         {
-            if (_thumb == null && !_requested && Item.ThumbnailSource != null)
+            if (_thumb != null) Touch();
+            else if (!_requested && Item.ThumbnailSource != null)
             {
                 _requested = true;
                 ThumbnailService.Request(this);
@@ -47,10 +57,32 @@ public sealed class ItemViewModel : INotifyPropertyChanged
     public void SetThumbnail(ImageSource img)
     {
         _thumb = img;
+        Touch();
         PropertyChanged?.Invoke(this, new(nameof(Thumbnail)));
+        while (Live.Count > MaxLiveThumbnails) Live.Last!.Value.Release();
     }
 
-    /// <summary>Allows a new request after a card reload cancelled the pending one.</summary>
+    void Touch()
+    {
+        if (_lru != null) Live.Remove(_lru);
+        _lru = Live.AddFirst(this);
+    }
+
+    /// <summary>Drops the decoded thumbnail; a tile still showing it keeps its own reference until it is recycled.</summary>
+    void Release()
+    {
+        if (_lru != null) { Live.Remove(_lru); _lru = null; }
+        _thumb = null;
+        _requested = false;
+    }
+
+    /// <summary>Forgets every in-memory thumbnail (card changed).</summary>
+    public static void ReleaseAll()
+    {
+        while (Live.Last != null) Live.Last.Value.Release();
+    }
+
+    /// <summary>Allows a new request after a card reload or a queue overflow dropped the pending one.</summary>
     public void ResetRequest() { if (_thumb == null) _requested = false; }
 
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -73,7 +105,7 @@ public sealed class ItemViewModel : INotifyPropertyChanged
                 crop.Freeze();
                 bmp = crop;
             }
-            return Orient(bmp, orientation);
+            return Compact(Orient(bmp, orientation));
         }
         catch { return null; }
     }
@@ -93,11 +125,27 @@ public sealed class ItemViewModel : INotifyPropertyChanged
         var bmp = new BitmapImage();
         bmp.BeginInit();
         bmp.CacheOption = BitmapCacheOption.OnLoad;
+        bmp.CreateOptions = BitmapCreateOptions.IgnoreColorProfile;
         bmp.DecodePixelWidth = width;
-        bmp.StreamSource = new MemoryStream(bytes);
+        bmp.StreamSource = new MemoryStream(bytes, writable: false);
         bmp.EndInit();
-        bmp.Freeze();
-        return bmp;
+        return Compact(bmp);
+    }
+
+    /// <summary>
+    /// Copies a decoded image into a standalone, frozen Bgr32 bitmap. A BitmapImage keeps its StreamSource
+    /// (and so the whole compressed file) alive as long as the image lives; for thousands of thumbnails that
+    /// doubles their memory. Also flattens Cropped/Transformed chains into one buffer.
+    /// </summary>
+    public static BitmapSource Compact(BitmapSource src)
+    {
+        if (src.Format != PixelFormats.Bgr32) src = new FormatConvertedBitmap(src, PixelFormats.Bgr32, null, 0);
+        int w = src.PixelWidth, h = src.PixelHeight, stride = w * 4;
+        var px = new byte[stride * h];
+        src.CopyPixels(px, stride, 0);
+        var b = BitmapSource.Create(w, h, 96, 96, PixelFormats.Bgr32, null, px, stride);
+        b.Freeze();
+        return b;
     }
 
     public static BitmapSource DecodeFile(string path, int width)

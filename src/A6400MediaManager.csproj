@@ -9,7 +9,17 @@
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <NoWarn>$(NoWarn);WPF0001</NoWarn>
     <Product>a6400 Media Manager</Product>
+
+    <!-- Startup / runtime performance (.NET 10) -->
+    <PublishReadyToRun>true</PublishReadyToRun>          <!-- precompiled code: far less JIT at startup -->
+    <TieredPGO>true</TieredPGO>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
   </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Compact the heap more eagerly (big photo buffers live on the LOH): lower steady-state RAM for a desktop app. -->
+    <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="5" />
+  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="FluentDialogs.Wpf" Version="2.1.1" />

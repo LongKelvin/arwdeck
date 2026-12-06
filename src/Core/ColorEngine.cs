@@ -99,7 +99,11 @@ public static class ColorEngine
     }
 
     /// <summary>Applies the recipe in place to a BGRA32 buffer.</summary>
-    public static void Apply(byte[] bgra, int width, int height, int stride, EditSettings s, CubeLut? lut)
+    public static void Apply(byte[] bgra, int width, int height, int stride, EditSettings s, CubeLut? lut) =>
+        Apply(bgra, bgra, width, height, stride, s, lut);
+
+    /// <summary>Renders <paramref name="src"/> into <paramref name="dst"/> (same size; may be the same array). Alpha is copied.</summary>
+    public static void Apply(byte[] src, byte[] dst, int width, int height, int stride, EditSettings s, CubeLut? lut)
     {
         var tabs = BuildChannelTables(s);
         float[] tB = tabs[0], tG = tabs[1], tR = tabs[2];
@@ -110,11 +114,11 @@ public static class ColorEngine
 
         Parallel.For(0, height, y =>
         {
-            int row = y * stride;
-            for (int x = 0; x < width; x++)
+            var sp = src.AsSpan(y * stride, width * 4);
+            var dp = dst.AsSpan(y * stride, width * 4);
+            for (int i = 0; i < sp.Length; i += 4)
             {
-                int i = row + x * 4;
-                float b = tB[bgra[i]], g = tG[bgra[i + 1]], r = tR[bgra[i + 2]];
+                float b = tB[sp[i]], g = tG[sp[i + 1]], r = tR[sp[i + 2]];
 
                 if (doSat)
                 {
@@ -131,7 +135,7 @@ public static class ColorEngine
                     r += (lr - r) * strength; g += (lg - g) * strength; b += (lb - b) * strength;
                 }
 
-                bgra[i] = ToByte(b); bgra[i + 1] = ToByte(g); bgra[i + 2] = ToByte(r);
+                dp[i] = ToByte(b); dp[i + 1] = ToByte(g); dp[i + 2] = ToByte(r); dp[i + 3] = sp[i + 3];
             }
         });
     }

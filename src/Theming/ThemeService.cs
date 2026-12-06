@@ -8,28 +8,55 @@ using Microsoft.Win32;
 namespace A6400MediaManager.Theming;
 
 /// <summary>
-/// "Safelight" theme: graphite darkroom surfaces with one accent. Resolves System / Light / Dark and the
-/// accent (Windows accent or a preset), then updates, live, in every window:
-///  - WPF's Fluent control theme (menus, combo boxes, scrollbars, text boxes) via Application.ThemeMode,
-///  - the app's own colour tokens (DynamicResource brushes: Bg, Chrome, Raised, Line, Text, Muted, Accent…),
-///  - FluentDialogs (dialogs, progress, toasts),
-///  - each window's native frame (dark mode attribute) through <see cref="Changed"/>.
+/// "Safelight" theme, v2 ("contact sheet"). Principles, so the UI never competes with the photos:
+///  - surfaces are true neutral greys (R=G=B): a tinted surround shifts how colour in a photo is judged;
+///  - the dark theme is a dark grey, not near-black (black surrounds exaggerate contrast/saturation),
+///    the light theme is a mid-light print grey, not white (no glare around thumbnails);
+///  - warmth lives only in the ink (text), like print on paper;
+///  - the accent is rare: selection, focus, slider thumbs. The primary button is inverse neutral ink.
+/// Resolves System / Light / Dark and the accent (Windows accent or a preset), then updates, live, in every window:
+/// WPF's Fluent controls, the app's colour tokens (DynamicResource brushes), FluentDialogs and the native frame.
 /// </summary>
 public static class ThemeService
 {
-    public const string DefaultAccent = "#E8A33D"; // safelight amber
+    public const string DefaultAccent = "#C8843A"; // darkroom safelight amber (OC filter), muted
 
+    /// <summary>Named after photographic processes; all muted so they sit next to photos.</summary>
     public static readonly (string Name, string Hex)[] Presets =
     {
-        ("Safelight amber", DefaultAccent), ("Blue", "#4C8DFF"), ("Green", "#3FB97A"), ("Rose", "#E06C9F"), ("Slate", "#9AA4B2"),
+        ("Safelight", DefaultAccent), ("Cyanotype", "#5E8DB5"), ("Darkroom red", "#C4574B"), ("Verdigris", "#5F9C8A"), ("Silver", "#A8A49C"),
+    };
+
+    /// <summary>v1 preset colours, mapped to their v2 counterparts so saved settings follow the new palette.</summary>
+    static readonly Dictionary<string, string> LegacyAccents = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["#E8A33D"] = DefaultAccent, ["#4C8DFF"] = "#5E8DB5", ["#3FB97A"] = "#5F9C8A", ["#E06C9F"] = "#C4574B", ["#9AA4B2"] = "#A8A49C",
     };
 
     public static bool IsDark { get; private set; } = true;
     public static Color Accent { get; private set; }
     public static event Action? Changed;
 
+    // Theme tokens. Keep in sync with SettingsWindow's theme swatches.
+    public static readonly IReadOnlyDictionary<string, string> DarkTokens = new Dictionary<string, string>
+    {
+        ["Bg"] = "#1B1B1B", ["Chrome"] = "#151515", ["Raised"] = "#282828", ["Sunken"] = "#222222", ["Line"] = "#313131",
+        ["Text"] = "#E9E6E1", ["Muted"] = "#9B978F", ["Hover"] = "#242424", ["Tile"] = "#1B1B1B", ["Thumb"] = "#121212",
+        ["Danger"] = "#E58A7B", ["DangerLine"] = "#5C2F28", ["Notice"] = "#2C2822", ["Overlay"] = "#D91B1B1B",
+        ["Ok"] = "#8DB282", ["BadgeRaw"] = "#E6C27A", ["BadgeJpg"] = "#F2F0EC", ["BadgeVideo"] = "#A9C3D6",
+    };
+    public static readonly IReadOnlyDictionary<string, string> LightTokens = new Dictionary<string, string>
+    {
+        ["Bg"] = "#EBEBEB", ["Chrome"] = "#E2E2E2", ["Raised"] = "#F6F6F6", ["Sunken"] = "#D9D9D9", ["Line"] = "#CDCDCD",
+        ["Text"] = "#1E1C19", ["Muted"] = "#62605B", ["Hover"] = "#DEDEDE", ["Tile"] = "#EBEBEB", ["Thumb"] = "#D4D4D4",
+        ["Danger"] = "#A33A2C", ["DangerLine"] = "#DDB3AB", ["Notice"] = "#E6DFD0", ["Overlay"] = "#E6EBEBEB",
+        ["Ok"] = "#4F7A45", ["BadgeRaw"] = "#E6C27A", ["BadgeJpg"] = "#F2F0EC", ["BadgeVideo"] = "#A9C3D6",
+    };
+
     public static void Initialize()
     {
+        var s = AppSettings.Current;
+        if (LegacyAccents.TryGetValue(s.Accent, out var mapped)) s.Accent = mapped;
         SystemEvents.UserPreferenceChanged += (_, e) =>
         {
             if (e.Category is UserPreferenceCategory.General or UserPreferenceCategory.Color or UserPreferenceCategory.VisualStyle)
@@ -43,10 +70,14 @@ public static class ThemeService
     {
         var s = AppSettings.Current;
         IsDark = s.Theme switch { AppTheme.Light => false, AppTheme.Dark => true, _ => !WindowsUsesLightTheme() };
+        var t = IsDark ? DarkTokens : LightTokens;
+        var bg = Parse(t["Bg"]);
 
-        var baseAccent = s.UseWindowsAccent ? (WindowsAccent() ?? Parse(DefaultAccent)) : Parse(s.Accent);
-        // Light surfaces need a deeper accent for text/borders to keep 4.5:1 contrast.
-        Accent = IsDark ? baseAccent : Darken(baseAccent, s.UseWindowsAccent || s.Accent != DefaultAccent ? 0.12 : 0.22);
+        // The accent is also used as text ("Add .cube"), focus and selection rings: keep it at >= 4.5:1 against the
+        // background (WCAG AA text) by darkening (light theme) or lightening (dark theme) as needed.
+        var accent = s.UseWindowsAccent ? (WindowsAccent() ?? Parse(DefaultAccent)) : Parse(s.Accent);
+        for (int i = 0; i < 20 && Contrast(accent, bg) < 4.5; i++) accent = IsDark ? Lighten(accent, 0.06) : Darken(accent, 0.06);
+        Accent = accent;
 
         var app = Application.Current;
 #pragma warning disable WPF0001 // Fluent ThemeMode is marked experimental
@@ -54,27 +85,15 @@ public static class ThemeService
 #pragma warning restore WPF0001
         var r = app.Resources;
 
-        // ---- the app's own tokens (design "Safelight")
-        var t = IsDark
-            ? new Dictionary<string, string>
-            {
-                ["Bg"] = "#111214", ["Chrome"] = "#16171A", ["Raised"] = "#1E1F23", ["Sunken"] = "#0C0D0F", ["Line"] = "#2A2C31",
-                ["Text"] = "#ECECEE", ["Muted"] = "#9A9DA5", ["Hover"] = "#24262B", ["Tile"] = "#1A1B1F", ["Thumb"] = "#0E0F12",
-                ["Danger"] = "#FF8A80", ["DangerLine"] = "#5A2A28", ["Notice"] = "#2A2214", ["Overlay"] = "#CC0E0F12",
-            }
-            : new Dictionary<string, string>
-            {
-                ["Bg"] = "#F7F7F5", ["Chrome"] = "#EFEFEC", ["Raised"] = "#FFFFFF", ["Sunken"] = "#E9E9E6", ["Line"] = "#DCDCD8",
-                ["Text"] = "#17181A", ["Muted"] = "#5C5F66", ["Hover"] = "#E6E6E2", ["Tile"] = "#FFFFFF", ["Thumb"] = "#E4E4E0",
-                ["Danger"] = "#B3261E", ["DangerLine"] = "#E7B4AE", ["Notice"] = "#FBEFD9", ["Overlay"] = "#CCF7F7F5",
-            };
         foreach (var (k, hex) in t) Set(r, k, Parse(hex));
         Set(r, "Accent", Accent);
-        Set(r, "AccentSoft", Color.FromArgb(IsDark ? (byte)0x33 : (byte)0x26, Accent.R, Accent.G, Accent.B));
-        // text on accent fills: whichever of near-black / white has the higher contrast
-        var ink = Parse("#1A1205");
-        double la = Luminance(Accent), cw = 1.05 / (la + 0.05), cb = (la + 0.05) / (Luminance(ink) + 0.05);
-        Set(r, "OnAccent", cb >= cw ? ink : Colors.White);
+        Set(r, "AccentSoft", Color.FromArgb(IsDark ? (byte)0x2A : (byte)0x22, Accent.R, Accent.G, Accent.B));
+        // text on accent fills: whichever of ink / white has the higher contrast
+        var ink = Parse("#1A1712");
+        Set(r, "OnAccent", Contrast(Accent, ink) >= Contrast(Accent, Colors.White) ? ink : Colors.White);
+        // primary action = inverse ink, not accent: one quiet, unmistakable button per screen
+        Set(r, "Primary", Parse(t["Text"]));
+        Set(r, "OnPrimary", bg);
 
         // ---- WPF Fluent controls use the same accent
         r["SystemAccentColor"] = Accent;
@@ -91,6 +110,12 @@ public static class ThemeService
         catch { /* dialogs fall back to their own theme */ }
 
         Changed?.Invoke();
+    }
+
+    static double Contrast(Color a, Color b)
+    {
+        double la = Luminance(a), lb = Luminance(b);
+        return (Math.Max(la, lb) + 0.05) / (Math.Min(la, lb) + 0.05);
     }
 
     static void Set(ResourceDictionary r, string key, Color c)

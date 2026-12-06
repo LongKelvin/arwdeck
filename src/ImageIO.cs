@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using A6400MediaManager.Core;
@@ -33,10 +34,27 @@ public sealed class PixelImage
         return new PixelImage { Pixels = px, Width = w, Height = h };
     }
 
+    /// <summary>Clockwise rotation by a multiple of 90°, done directly on the pixel array (one copy, no WPF round trip).</summary>
     public PixelImage Rotated(int angle)
     {
-        if (angle % 360 == 0) return this;
-        return From(new TransformedBitmap(ToBitmap(), new RotateTransform(angle)));
+        angle = ((angle % 360) + 360) % 360;
+        if (angle == 0) return this;
+        int w = Width, h = Height;
+        int nw = angle == 180 ? w : h, nh = angle == 180 ? h : w;
+        var src = Pixels;
+        var dst = GC.AllocateUninitializedArray<byte>(nw * nh * 4);
+        Parallel.For(0, h, y =>
+        {
+            var s = MemoryMarshal.Cast<byte, uint>(src.AsSpan(y * w * 4, w * 4));
+            var d = MemoryMarshal.Cast<byte, uint>(dst.AsSpan());
+            switch (angle)
+            {
+                case 90:  for (int x = 0; x < w; x++) d[x * nw + (h - 1 - y)] = s[x]; break;            // (x,y) -> (h-1-y, x)
+                case 180: for (int x = 0; x < w; x++) d[(h - 1 - y) * nw + (w - 1 - x)] = s[x]; break;  // (x,y) -> (w-1-x, h-1-y)
+                default:  for (int x = 0; x < w; x++) d[(w - 1 - x) * nw + y] = s[x]; break;            // 270: (x,y) -> (y, w-1-x)
+            }
+        });
+        return new PixelImage { Pixels = dst, Width = nw, Height = nh };
     }
 
     public PixelImage Downscaled(int maxSide)
@@ -131,11 +149,27 @@ public static class ImageIO
         {
             var file = JpegFile(item) ?? item.PrimaryFile;
             EmbeddedJpeg.Thumbnail(file, out orientation);
-            img = PixelImage.From(DecodeJpeg(file, maxSide));
+            img = DecodeJpegPixels(file, maxSide);
         }
 
         int angle = (orientation switch { 3 => 180, 6 => 90, 8 => 270, _ => 0 } + s.Rotation) % 360;
         return img.Rotated(angle);
+    }
+
+    /// <summary>
+    /// Decodes a JPEG straight into BGRA pixels (stored orientation). Full size streams from the file through
+    /// WIC without a cached copy: for a 24 MP photo that avoids ~100 MB of native cache plus the 10 MB file buffer.
+    /// </summary>
+    public static PixelImage DecodeJpegPixels(string path, int maxSide)
+    {
+        if (maxSide > 0) return PixelImage.From(DecodeJpeg(path, maxSide));
+        using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 16);
+        var frame = BitmapDecoder.Create(fs, BitmapCreateOptions.IgnoreColorProfile, BitmapCacheOption.None).Frames[0];
+        var conv = new FormatConvertedBitmap(frame, PixelFormats.Bgra32, null, 0);
+        int w = conv.PixelWidth, h = conv.PixelHeight;
+        var px = GC.AllocateUninitializedArray<byte>(w * h * 4);
+        conv.CopyPixels(px, w * 4, 0);
+        return new PixelImage { Pixels = px, Width = w, Height = h };
     }
 
     /// <summary>Decodes a JPEG (stored orientation, not rotated). maxSide = 0 for full size.</summary>

@@ -45,8 +45,11 @@ shows broken entries.
 
 ## Look and feel ("Safelight")
 
-* A graphite darkroom UI with one accent. **Settings** (gear in the title bar) has three themes: **System** (follows Windows light/dark live), Light and Dark.
-  The accent can be the Windows accent colour or a preset (amber by default). Settings are saved in `%LOCALAPPDATA%\A6400MediaManager\settings.json`.
+* Neutral "contact sheet" greys so the UI never tints how a photo is judged: true-neutral surfaces (dark grey, not black;
+  print grey, not white), warmth only in the text, an ink-coloured primary button, and the accent kept for selection and focus.
+  **Settings** (gear in the title bar) has three themes: **System** (follows Windows light/dark live), Light and Dark.
+  The accent can be the Windows accent colour or a preset named after a photographic process (Safelight amber by default,
+  Cyanotype, Darkroom red, Verdigris, Silver). Settings are saved in `%LOCALAPPDATA%\A6400MediaManager\settings.json`.
 * Every window has the same custom title bar: logo, context, theme toggle, settings, and caption buttons with Snap Layouts.
   It keeps Windows 11 rounded corners and the shadow.
 * Standard controls use WPF's Fluent theme. FluentDialogs (dialogs, progress, toasts) follow the same theme and accent.

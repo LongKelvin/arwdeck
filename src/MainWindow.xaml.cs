@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -29,7 +30,13 @@ public partial class MainWindow : ChromeWindow
     bool _busy;
     readonly DispatcherTimer _driveTimer = new() { Interval = TimeSpan.FromSeconds(2) };
 
-    public sealed record DayEntry(DateTime Date, string Label, int Count);
+    public sealed record DayEntry(DateTime Date, int Count)
+    {
+        public string Day => Date.Day.ToString();
+        public string Weekday => Date.ToString("dddd");
+        public string Month => Date.ToString("MMMM yyyy");
+        public string Long => Date.ToString("D");
+    }
 
     // Tile size (zoom slider). Bound from the item template.
     public static readonly DependencyProperty TileWidthProperty = DependencyProperty.Register(nameof(TileWidth), typeof(double), typeof(MainWindow), new(184.0));
@@ -63,9 +70,28 @@ public partial class MainWindow : ChromeWindow
 
     void Zoom_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
-        TileWidth = Math.Round(e.NewValue);
-        TileHeight = Math.Round(e.NewValue * 2 / 3);
-        AppSettings.Current.TileSize = TileWidth;
+        AppSettings.Current.TileSize = Math.Round(e.NewValue);
+        LayoutTiles();
+    }
+
+    void Gallery_SizeChanged(object sender, SizeChangedEventArgs e) { if (e.WidthChanged) LayoutTiles(); }
+
+    /// <summary>
+    /// The slider sets a target size; tiles are then sized so whole columns fill the width exactly
+    /// (no ragged gap on the right, no stretched gutters), like a contact sheet.
+    /// </summary>
+    void LayoutTiles()
+    {
+        if (Gallery == null || ZoomSlider == null) return; // slider fires while the XAML is still loading
+        const double chrome = 18;          // container margin 5+5 + padding 4+4
+        const double scrollbarAndPad = 46; // gallery padding 16+16 + vertical scrollbar
+        double target = ZoomSlider.Value;
+        double avail = Gallery.ActualWidth - scrollbarAndPad;
+        if (avail <= 0) { TileWidth = target; TileHeight = Math.Round(target * 2 / 3); return; }
+        int cols = Math.Max(1, (int)Math.Round(avail / (target + chrome)));
+        double w = Math.Floor(avail / cols - chrome);
+        TileWidth = w;
+        TileHeight = Math.Round(w * 2 / 3);
     }
 
     // ------------------------------------------------------------ cards / drives
@@ -123,11 +149,11 @@ public partial class MainWindow : ChromeWindow
     {
         if (_root == null)
         {
-            CardText.Text = "No card"; CardDot.Fill = Brushes.Gray;
+            CardText.Text = "No card"; CardDot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, "MutedBrush");
             CardUsageText.Text = "–"; CardUsageBar.Width = 0;
             return;
         }
-        CardDot.Fill = new SolidColorBrush(Color.FromRgb(0x3F, 0xB9, 0x50));
+        CardDot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, "OkBrush");
         try
         {
             var d = new DriveInfo(Path.GetPathRoot(_root)!);
@@ -143,6 +169,7 @@ public partial class MainWindow : ChromeWindow
     async void LoadCard(string? root)
     {
         ThumbnailService.Reset();
+        ItemViewModel.ReleaseAll();
         _root = root;
         _card = root == null ? null : new SonyCard(root);
         _all = new();
@@ -170,8 +197,10 @@ public partial class MainWindow : ChromeWindow
     void RebuildDays()
     {
         AllCount.Text = _all.Count.ToString();
-        DayList.ItemsSource = _all.GroupBy(v => v.Item.Taken.Date).OrderByDescending(g => g.Key)
-            .Select(g => new DayEntry(g.Key, g.Key.ToString("MMM d, yyyy"), g.Count())).ToList();
+        var days = new ListCollectionView(_all.GroupBy(v => v.Item.Taken.Date).OrderByDescending(g => g.Key)
+            .Select(g => new DayEntry(g.Key, g.Count())).ToList());
+        days.GroupDescriptions.Add(new PropertyGroupDescription(nameof(DayEntry.Month)));
+        DayList.ItemsSource = days;
     }
 
     void Day_Changed(object sender, RoutedEventArgs e)
@@ -205,13 +234,21 @@ public partial class MainWindow : ChromeWindow
     List<ItemViewModel> Selected => Gallery.SelectedItems.Cast<ItemViewModel>().ToList();
     List<ItemViewModel> SelectedPhotos => Selected.Where(v => v.Item.Kind == MediaKind.Photo).ToList();
 
-    void Gallery_SelectionChanged(object sender, SelectionChangedEventArgs e) { UpdateStatus(); UpdateButtons(); }
+    bool _bulkSelect;
+    void Gallery_SelectionChanged(object sender, SelectionChangedEventArgs e) { if (!_bulkSelect) { UpdateStatus(); UpdateButtons(); } }
     void SelectAll_Click(object sender, RoutedEventArgs e) => Gallery.SelectAll();
     void SelectNone_Click(object sender, RoutedEventArgs e) => Gallery.UnselectAll();
     void SelectWhere(Func<ItemViewModel, bool> pred)
     {
-        Gallery.UnselectAll();
-        foreach (var v in _view.Where(pred)) Gallery.SelectedItems.Add(v);
+        // Each SelectedItems.Add raises SelectionChanged; refresh the status once at the end, not per item.
+        _bulkSelect = true;
+        try
+        {
+            Gallery.UnselectAll();
+            foreach (var v in _view.Where(pred)) Gallery.SelectedItems.Add(v);
+        }
+        finally { _bulkSelect = false; }
+        UpdateStatus(); UpdateButtons();
     }
     void SelectPhotos_Click(object sender, RoutedEventArgs e) => SelectWhere(v => v.Item.Kind == MediaKind.Photo);
     void SelectVideos_Click(object sender, RoutedEventArgs e) => SelectWhere(v => v.Item.Kind != MediaKind.Photo);

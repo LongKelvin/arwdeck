@@ -45,7 +45,7 @@ public sealed class AdjustPanel : StackPanel
     public AdjustPanel()
     {
         // ---- source
-        Children.Add(Section("SOURCE"));
+        Children.Add(Section("Source"));
         // segmented: Camera JPG | RAW matched | RAW stock
         var seg = new UniformGrid { Columns = 3 };
         _sourceButtons = new[] { "Camera JPG", "RAW matched", "RAW stock" }.Select((label, i) =>
@@ -78,7 +78,7 @@ public sealed class AdjustPanel : StackPanel
         var head = new DockPanel { Margin = new Thickness(0, 14, 0, 6) };
         DockPanel.SetDock(addBtn, Dock.Right);
         head.Children.Add(addBtn);
-        var lookLabel = new TextBlock { Text = "LOOK", FontSize = 11, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center };
+        var lookLabel = new TextBlock { Text = "Look", FontSize = 12, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center };
         lookLabel.SetResourceReference(TextBlock.ForegroundProperty, "MutedBrush");
         head.Children.Add(lookLabel);
         Children.Add(head);
@@ -100,7 +100,7 @@ public sealed class AdjustPanel : StackPanel
         Children.Add(_lookList);
 
         AddSlider(this, new("Strength", 0, 100, s => s.LutStrength, (s, v) => s.LutStrength = v, "0'%'", 100));
-        Children.Add(Section("LIGHT"));
+        Children.Add(Section("Light"));
         foreach (var spec in new SliderSpec[]
         {
             new("Exposure", -3, 3, s => s.Exposure, (s, v) => s.Exposure = v, "+0.00;-0.00;0.00"),
@@ -110,7 +110,7 @@ public sealed class AdjustPanel : StackPanel
             new("Whites", -100, 100, s => s.Whites, (s, v) => s.Whites = v),
             new("Blacks", -100, 100, s => s.Blacks, (s, v) => s.Blacks = v),
         }) AddSlider(this, spec);
-        Children.Add(Section("COLOR"));
+        Children.Add(Section("Colour"));
         foreach (var spec in new SliderSpec[]
         {
             new("Temperature", -100, 100, s => s.Temperature, (s, v) => s.Temperature = v),
@@ -220,7 +220,7 @@ public sealed class AdjustPanel : StackPanel
 
     static TextBlock Section(string text)
     {
-        var tb = new TextBlock { Text = text, FontSize = 11, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 18, 0, 8) };
+        var tb = new TextBlock { Text = text, FontSize = 12, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 18, 0, 8) };
         tb.SetResourceReference(TextBlock.ForegroundProperty, "MutedBrush");
         return tb;
     }

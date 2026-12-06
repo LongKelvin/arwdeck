@@ -29,7 +29,8 @@ public partial class EditorWindow : Theming.ChromeWindow
     PixelImage? _base;            // upright preview-size pixels of the current photo, unedited
     string _baseKey = "";
     WriteableBitmap? _wb;
-    BitmapSource? _originalBmp;
+    byte[]? _scratch;             // render target, reused every frame (a fresh 8.6 MB array per slider tick churned the LOH)
+    BitmapSource? _originalBmp;   // built on first compare
     bool _rendering, _renderPending, _comparing;
     CancellationTokenSource? _loadCts;
 
@@ -106,7 +107,7 @@ public partial class EditorWindow : Theming.ChromeWindow
             if (cts.IsCancellationRequested || entry != _current) return;
             _base = img;
             _baseKey = key;
-            _originalBmp = img.ToBitmap();
+            _originalBmp = null;
             _wb = new WriteableBitmap(img.Width, img.Height, 96, 96, PixelFormats.Bgra32, null);
             InfoText.Text = $"{entry.Vm.Name} · {mode switch { SourceMode.RawMatched => "RAW (matched)", SourceMode.RawStock => "RAW (stock)", _ => "JPG" }} · preview {img.Width}×{img.Height}";
             SetBusy(null);
@@ -147,12 +148,9 @@ public partial class EditorWindow : Theming.ChromeWindow
                 var src = _base!; var wb = _wb!;
                 var s = S.Clone();
                 var lut = LutLibrary.Find(_adjust.Luts, s.LutPath);
-                var px = await Task.Run(() =>
-                {
-                    var buf = (byte[])src.Pixels.Clone();
-                    ColorEngine.Apply(buf, src.Width, src.Height, src.Stride, s, lut);
-                    return buf;
-                });
+                if (_scratch == null || _scratch.Length != src.Pixels.Length) _scratch = GC.AllocateUninitializedArray<byte>(src.Pixels.Length);
+                var px = _scratch;
+                await Task.Run(() => ColorEngine.Apply(src.Pixels, px, src.Width, src.Height, src.Stride, s, lut));
                 if (src != _base || wb != _wb) continue; // photo changed meanwhile
                 wb.WritePixels(new Int32Rect(0, 0, src.Width, src.Height), px, src.Stride, 0);
                 if (!_comparing) Preview.Source = wb;
@@ -195,7 +193,12 @@ public partial class EditorWindow : Theming.ChromeWindow
 
     void ShowOriginal(bool on)
     {
-        if (on && _originalBmp != null) { _comparing = true; Preview.Source = _originalBmp; }
+        if (on && _base != null)
+        {
+            _originalBmp ??= _base.ToBitmap();
+            _comparing = true;
+            Preview.Source = _originalBmp;
+        }
         else if (!on && _comparing) { _comparing = false; Preview.Source = _wb; }
     }
 

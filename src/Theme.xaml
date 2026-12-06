@@ -4,7 +4,8 @@
     <!--
       "Safelight" styles. Every colour is a DynamicResource token set by Theming/ThemeService
       (BgBrush, ChromeBrush, RaisedBrush, SunkenBrush, LineBrush, TextBrush, MutedBrush, HoverBrush,
-       AccentBrush, AccentSoftBrush, OnAccentBrush, DangerBrush, DangerLineBrush, NoticeBrush, TileBrush, ThumbBrush).
+       AccentBrush, AccentSoftBrush, OnAccentBrush, PrimaryBrush, OnPrimaryBrush, DangerBrush, DangerLineBrush, NoticeBrush,
+       TileBrush, ThumbBrush, OkBrush, BadgeRawBrush, BadgeJpgBrush, BadgeVideoBrush).
       Standard controls (menus, combo boxes, sliders, check boxes, scrollbars) come from WPF's Fluent ThemeMode.
     -->
 
@@ -62,9 +63,10 @@
             </Setter.Value>
         </Setter>
     </Style>
+    <!-- Primary = inverse ink (not the accent): the accent stays reserved for selection and focus. -->
     <Style x:Key="Primary" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-        <Setter Property="Background" Value="{DynamicResource AccentBrush}"/>
-        <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}"/>
+        <Setter Property="Background" Value="{DynamicResource PrimaryBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource OnPrimaryBrush}"/>
         <Setter Property="BorderThickness" Value="0"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
     </Style>
@@ -85,6 +87,68 @@
         <Setter Property="MinHeight" Value="32"/>
         <Setter Property="Padding" Value="0"/>
         <Setter Property="shell:WindowChrome.IsHitTestVisibleInChrome" Value="True"/>
+    </Style>
+
+    <!-- ============ Command-bar buttons: Fluent icon (Tag = glyph) + label ============
+         Quiet by default (no box), one filled primary, danger in its own colour. Same height, radius and
+         icon size everywhere, so a row of actions reads as one toolbar rather than a row of pills. -->
+    <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
+    <Style x:Key="Tool" TargetType="Button">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+        <Setter Property="BorderBrush" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="Height" Value="32"/>
+        <Setter Property="Padding" Value="10,0,12,0"/>
+        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid>
+                        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="6"/>
+                        <Border x:Name="hover" CornerRadius="6" Background="{TemplateBinding Foreground}" Opacity="0" IsHitTestVisible="False"/>
+                        <StackPanel Orientation="Horizontal" Margin="{TemplateBinding Padding}" VerticalAlignment="Center" HorizontalAlignment="Center">
+                            <TextBlock x:Name="glyph" Text="{TemplateBinding Tag}" FontFamily="{StaticResource IconFont}" FontSize="16"
+                                       VerticalAlignment="Center" Margin="0,1,8,0"/>
+                            <ContentPresenter x:Name="label" VerticalAlignment="Center"/>
+                        </StackPanel>
+                        <Border x:Name="focus" CornerRadius="8" Margin="-3" BorderThickness="2" BorderBrush="{DynamicResource AccentBrush}" Visibility="Collapsed"/>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="Tag" Value="{x:Null}"><Setter TargetName="glyph" Property="Visibility" Value="Collapsed"/></Trigger>
+                        <Trigger Property="Content" Value="{x:Null}"><Setter TargetName="glyph" Property="Margin" Value="0,1,0,0"/></Trigger>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="hover" Property="Opacity" Value="0.08"/></Trigger>
+                        <Trigger Property="IsPressed" Value="True"><Setter TargetName="hover" Property="Opacity" Value="0.14"/></Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="focus" Property="Visibility" Value="Visible"/></Trigger>
+                        <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.38"/></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="ToolPrimary" TargetType="Button" BasedOn="{StaticResource Tool}">
+        <Setter Property="Background" Value="{DynamicResource PrimaryBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource OnPrimaryBrush}"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Padding" Value="12,0,14,0"/>
+    </Style>
+    <Style x:Key="ToolDanger" TargetType="Button" BasedOn="{StaticResource Tool}">
+        <Setter Property="Foreground" Value="{DynamicResource DangerBrush}"/>
+    </Style>
+    <Style x:Key="ToolIcon" TargetType="Button" BasedOn="{StaticResource Tool}">
+        <Setter Property="Width" Value="32"/>
+        <Setter Property="Padding" Value="0"/>
+        <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
+    </Style>
+    <Style x:Key="ToolSeparator" TargetType="Rectangle">
+        <Setter Property="Width" Value="1"/>
+        <Setter Property="Height" Value="20"/>
+        <Setter Property="Margin" Value="8,0"/>
+        <Setter Property="Fill" Value="{DynamicResource LineBrush}"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
     </Style>
 
     <!-- Window caption buttons (min / max / close) -->
@@ -186,9 +250,9 @@
     </Style>
 
     <Style x:Key="SectionLabel" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="11"/>
+        <Setter Property="FontSize" Value="12"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
         <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
-        <Setter Property="Margin" Value="10,16,0,6"/>
+        <Setter Property="Margin" Value="10,18,0,6"/>
     </Style>
 </ResourceDictionary>

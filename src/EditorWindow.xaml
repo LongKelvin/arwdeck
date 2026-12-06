@@ -2,6 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:t="clr-namespace:A6400MediaManager.Theming"
+        xmlns:local="clr-namespace:A6400MediaManager"
         Title="Edit" Width="1440" Height="900" MinWidth="1000" MinHeight="600" WindowStartupLocation="CenterScreen"
         ShowInTaskbar="True" PreviewKeyDown="Window_KeyDown">
     <Window.Resources>
@@ -81,9 +82,7 @@
                     <DataTemplate>
                         <Border Width="104" Height="68" CornerRadius="6" Background="{DynamicResource ThumbBrush}">
                             <Grid>
-                                <Border CornerRadius="6">
-                                    <Border.Background><ImageBrush ImageSource="{Binding Vm.Thumbnail}" Stretch="Uniform"/></Border.Background>
-                                </Border>
+                                <local:RoundedImage Source="{Binding Vm.Thumbnail}" Stretch="Uniform" Radius="5" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                 <Ellipse Width="9" Height="9" Fill="{DynamicResource AccentBrush}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="5"
                                          Visibility="{Binding EditedVisibility}"/>
                             </Grid>
@@ -97,14 +96,18 @@
                 <DockPanel>
                     <Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0" Padding="20,14,20,16">
                         <StackPanel>
-                            <Button x:Name="ExportAllBtn" Content="Export all…" Style="{StaticResource Primary}" MinHeight="40" Margin="0,0,0,8" Click="ExportAll_Click"/>
+                            <Button x:Name="ExportAllBtn" Content="Export all…" Style="{StaticResource ToolPrimary}" Tag="&#xE74E;" Height="40" Margin="0,0,0,8" Click="ExportAll_Click"/>
                             <UniformGrid Columns="2" Margin="0,0,0,8">
-                                <Button x:Name="ExportOneBtn" Content="Export this photo" Margin="0,0,4,0" Click="ExportOne_Click"/>
-                                <Button x:Name="SyncBtn" Content="Copy look to all" Margin="4,0,0,0" Click="Sync_Click"
+                                <Button x:Name="ExportOneBtn" Content="This photo" Style="{StaticResource Tool}" Tag="&#xE74E;" Height="34" BorderThickness="1"
+                                        BorderBrush="{DynamicResource LineBrush}" Background="{DynamicResource RaisedBrush}" Margin="0,0,4,0" Click="ExportOne_Click"
+                                        ToolTip="Export only the photo shown"/>
+                                <Button x:Name="SyncBtn" Content="Copy look to all" Style="{StaticResource Tool}" Tag="&#xE8C8;" Height="34" BorderThickness="1"
+                                        BorderBrush="{DynamicResource LineBrush}" Background="{DynamicResource RaisedBrush}" Margin="4,0,0,0" Click="Sync_Click"
                                         ToolTip="Copy source, look and sliders of this photo to every photo in the strip"/>
                             </UniformGrid>
                             <DockPanel>
-                                <Button DockPanel.Dock="Right" Content="Reset" Style="{StaticResource Ghost}" MinHeight="26" Click="Reset_Click" ToolTip="Reset (Ctrl+0)"/>
+                                <Button DockPanel.Dock="Right" Content="Reset" Style="{StaticResource Tool}" Tag="&#xE7A7;" Height="28" Padding="8,0,10,0"
+                                        Foreground="{DynamicResource MutedBrush}" Click="Reset_Click" ToolTip="Reset (Ctrl+0)"/>
                                 <TextBlock Text="Files on the card are never changed." Foreground="{DynamicResource MutedBrush}" FontSize="11" VerticalAlignment="Center" TextWrapping="Wrap"/>
                             </DockPanel>
                         </StackPanel>
