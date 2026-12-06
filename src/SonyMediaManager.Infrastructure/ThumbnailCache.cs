@@ -7,31 +7,46 @@ using System.Windows.Media.Imaging;
 namespace SonyMediaManager.Infrastructure;
 
 /// <summary>
-/// Thumbnails cached on disk as small JPEGs, keyed by path + size + date, so reopening the same card is instant.
+/// Gallery thumbnails in two passes. <see cref="LoadQuick"/> is the tiny embedded EXIF thumbnail (header read only),
+/// shown at once; <see cref="LoadSharp"/> decodes a <see cref="SharpWidth"/>px version from the real image and caches it
+/// on disk as a JPEG, keyed by path + size + date, so reopening the same card shows sharp thumbnails straight away.
 /// Thread-safe; returns frozen bitmaps.
 /// </summary>
 public sealed class ThumbnailCache
 {
+    /// <summary>Covers the default tile (~184 DIP) up to 200% display scaling and the largest tile at 100%.</summary>
+    public const int SharpWidth = 360;
+
     public string CacheDir { get; } = AppPaths.Combine("thumbs");
 
     public ThumbnailCache() => Directory.CreateDirectory(CacheDir);
 
-    public ImageSource? Load(MediaItem item)
-    {
-        var src = item.ThumbnailSource;
-        if (src == null) return null;
-        var key = Convert.ToHexString(SHA1.HashData(Encoding.UTF8.GetBytes($"{src}|{item.TotalBytes}|{item.Taken.Ticks}|v2")));
-        var cached = Path.Combine(CacheDir, key + ".jpg");
-        if (File.Exists(cached))
-            return WpfBitmaps.Decode(File.ReadAllBytes(cached), 0);
+    string? CachePath(MediaItem item) => item.ThumbnailSource is { } src
+        ? Path.Combine(CacheDir, Convert.ToHexString(SHA1.HashData(
+            Encoding.UTF8.GetBytes($"{src}|{item.TotalBytes}|{item.Taken.Ticks}|v3-{SharpWidth}"))) + ".jpg")
+        : null;
 
-        var bmp = WpfBitmaps.LoadThumbnail(item);
-        if (bmp is BitmapSource bs)
+    /// <summary>The sharp thumbnail from the disk cache, or null if it hasn't been built yet.</summary>
+    public ImageSource? LoadCached(MediaItem item)
+    {
+        if (CachePath(item) is not { } cached || !File.Exists(cached)) return null;
+        try { return WpfBitmaps.Decode(File.ReadAllBytes(cached), 0); }
+        catch { try { File.Delete(cached); } catch { } return null; } // truncated / corrupt: rebuild it
+    }
+
+    /// <summary>Low-res placeholder (photos only), cheap to read even over USB 2.0. Not cached.</summary>
+    public ImageSource? LoadQuick(MediaItem item) => WpfBitmaps.LoadQuickThumbnail(item);
+
+    /// <summary>Decodes the sharp thumbnail from the card and stores it in the disk cache.</summary>
+    public ImageSource? LoadSharp(MediaItem item)
+    {
+        var bmp = WpfBitmaps.LoadSharpThumbnail(item, SharpWidth);
+        if (bmp != null && CachePath(item) is { } cached)
         {
             try
             {
-                var enc = new JpegBitmapEncoder { QualityLevel = 85 };
-                enc.Frames.Add(BitmapFrame.Create(bs));
+                var enc = new JpegBitmapEncoder { QualityLevel = 88 };
+                enc.Frames.Add(BitmapFrame.Create(bmp));
                 using var fs = new FileStream(cached, FileMode.Create, FileAccess.Write, FileShare.None, 16384);
                 enc.Save(fs);
             }
