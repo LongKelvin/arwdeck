@@ -3,7 +3,7 @@ using System.Windows;
 using System.Windows.Input;
 using System.Windows.Threading;
 
-namespace SonyMediaManager;
+namespace SonyMediaManager.Views;
 
 /// <summary>Preview view. The code here only drives the MediaElement (it has no bindable play state).</summary>
 public partial class PreviewWindow : Theming.ChromeWindow

@@ -5,7 +5,7 @@
              xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
              Height="44">
     <UserControl.Resources>
-        <ResourceDictionary Source="/SonyMediaManager;component/Theme.xaml"/>
+        <ResourceDictionary Source="/SonyMediaManager;component/Themes/Theme.xaml"/>
     </UserControl.Resources>
     <Border Background="{DynamicResource ChromeBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,0,1">
         <Grid>

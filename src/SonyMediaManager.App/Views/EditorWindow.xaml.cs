@@ -1,7 +1,7 @@
 using System.Windows.Controls;
 using System.Windows.Input;
 
-namespace SonyMediaManager;
+namespace SonyMediaManager.Views;
 
 /// <summary>Editor view: independent top-level window (own taskbar button), several can be open. Keyboard and compare-hold only.</summary>
 public partial class EditorWindow : Theming.ChromeWindow

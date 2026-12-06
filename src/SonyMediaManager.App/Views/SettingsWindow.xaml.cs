@@ -1,7 +1,7 @@
 using System.Windows;
 using SonyMediaManager.Theming;
 
-namespace SonyMediaManager;
+namespace SonyMediaManager.Views;
 
 public partial class SettingsWindow : ChromeWindow
 {

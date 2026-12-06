@@ -2,7 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 
-namespace SonyMediaManager;
+namespace SonyMediaManager.Controls;
 
 /// <summary>
 /// An Image with softly rounded corners. Clips while drawing instead of painting through an ImageBrush on a

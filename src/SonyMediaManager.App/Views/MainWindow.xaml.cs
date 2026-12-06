@@ -4,7 +4,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using SonyMediaManager.Theming;
 
-namespace SonyMediaManager;
+namespace SonyMediaManager.Views;
 
 /// <summary>
 /// Gallery view. Everything app-related is in <see cref="MainViewModel"/>; what is left here is layout
