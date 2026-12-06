@@ -3,13 +3,14 @@
 #   sony-media-manager-setup-<version>-standalone.exe  self-contained, .NET bundled, nothing to install first
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
-[xml]$proj = Get-Content "$root\src\SonyMediaManager.csproj"
+$app = "$root\src\SonyMediaManager.App\SonyMediaManager.App.csproj"
+[xml]$proj = Get-Content "$root\Directory.Build.props"
 $version = ($proj.Project.PropertyGroup | Where-Object Version | Select-Object -First 1).Version
 
-dotnet publish "$root\src" -c Release -r win-x64 --self-contained false `
+dotnet publish $app -c Release -r win-x64 --self-contained false `
     -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o "$root\dist"
 if ($LASTEXITCODE) { throw "publish failed" }
-dotnet publish "$root\src" -c Release -r win-x64 --self-contained true `
+dotnet publish $app -c Release -r win-x64 --self-contained true `
     -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o "$root\dist-standalone"
 if ($LASTEXITCODE) { throw "standalone publish failed" }
 

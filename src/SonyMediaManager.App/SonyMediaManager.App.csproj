@@ -3,19 +3,16 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows</TargetFramework>
-    <Nullable>enable</Nullable>
-    <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
+    <AssemblyName>SonyMediaManager</AssemblyName>
+    <RootNamespace>SonyMediaManager</RootNamespace>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <NoWarn>$(NoWarn);WPF0001</NoWarn>
-    <Product>Sony Media Manager</Product>
     <AssemblyTitle>Sony Media Manager</AssemblyTitle>
-    <Version>1.0.0</Version>
 
     <!-- Startup / runtime performance (.NET 10) -->
     <PublishReadyToRun>true</PublishReadyToRun>          <!-- precompiled code: far less JIT at startup -->
     <TieredPGO>true</TieredPGO>
-    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
   </PropertyGroup>
 
   <ItemGroup>
