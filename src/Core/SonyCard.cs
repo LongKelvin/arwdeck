@@ -28,7 +28,7 @@ public sealed class MediaItem
 
     public string Badge => Kind switch
     {
-        MediaKind.Video => "MP4",
+        MediaKind.Video => Path.GetExtension(PrimaryFile).TrimStart('.').ToUpperInvariant() is { Length: > 0 } ext ? ext : "MP4",
         MediaKind.AvchdVideo => "AVCHD",
         _ => HasRaw && HasJpeg ? "RAW+JPG" : HasRaw ? "RAW" : "JPG",
     };
@@ -66,7 +66,12 @@ public sealed class DeleteResult
 public sealed class SonyCard
 {
     public string Root { get; }
-    public SonyCard(string root) => Root = root;
+    /// <summary>
+    /// True for a card (or card copy) with DCIM / PRIVATE / AVF_INFO. False for any other folder:
+    /// it is shown like Explorer shows it, and deleting only removes the files themselves.
+    /// </summary>
+    public bool IsCameraCard { get; }
+    public SonyCard(string root) { Root = root; IsCameraCard = LooksLikeSonyCard(root); }
 
     public string DcimDir => Path.Combine(Root, "DCIM");
     public string AvfInfoDir => Path.Combine(Root, "AVF_INFO");
@@ -99,6 +104,8 @@ public sealed class SonyCard
 
     public List<MediaItem> Scan()
     {
+        if (!IsCameraCard) return ScanPlainFolder();
+
         // One directory listing per folder; FileInfo from enumeration already carries size + time,
         // so the scan never touches individual files (that is what made big cards slow over USB).
         var items = new List<MediaItem>();
@@ -186,6 +193,44 @@ public sealed class SonyCard
     }
 
     static bool IsStillExt(string ext) => ext.ToUpperInvariant() is ".JPG" or ".JPEG" or ".ARW" or ".HIF" or ".HEIF";
+    static bool IsVideoExt(string ext) => ext.ToUpperInvariant() is ".MP4" or ".MOV" or ".MTS" or ".M2TS" or ".AVI";
+
+    /// <summary>
+    /// Any ordinary folder, like Explorer: the photos and videos directly inside it.
+    /// Stills with the same name (DSC01234.JPG + .ARW) are still paired into one item.
+    /// </summary>
+    List<MediaItem> ScanPlainFolder()
+    {
+        var items = new List<MediaItem>();
+        var files = new DirectoryInfo(Root).EnumerateFiles()
+            .Where(f => (f.Attributes & (FileAttributes.Hidden | FileAttributes.System)) == 0)
+            .ToList();
+
+        foreach (var g in files.Where(f => IsStillExt(f.Extension))
+                     .GroupBy(f => Path.GetFileNameWithoutExtension(f.Name), StringComparer.OrdinalIgnoreCase))
+        {
+            var parts = g.OrderBy(f => f.Name).ToList();
+            var jpg = parts.FirstOrDefault(f => MediaItem.IsJpeg(f.Name));
+            var raw = parts.FirstOrDefault(f => f.Extension.Equals(".ARW", StringComparison.OrdinalIgnoreCase));
+            var primary = jpg ?? raw ?? parts[0];
+            var item = new MediaItem { Key = g.Key, DisplayName = g.Key, Kind = MediaKind.Photo, TotalBytes = parts.Sum(f => f.Length) };
+            item.Files.AddRange(parts.Select(f => f.FullName));
+            item.PrimaryFile = item.ThumbnailSource = primary.FullName;
+            item.Taken = primary.LastWriteTime;
+            items.Add(item);
+        }
+
+        foreach (var v in files.Where(f => IsVideoExt(f.Extension)))
+        {
+            var item = new MediaItem { Key = v.Name, DisplayName = Path.GetFileNameWithoutExtension(v.Name), Kind = MediaKind.Video, TotalBytes = v.Length };
+            item.Files.Add(v.FullName);
+            item.PrimaryFile = v.FullName;
+            item.Taken = v.LastWriteTime;
+            items.Add(item);
+        }
+
+        return items.OrderByDescending(i => i.Taken).ThenByDescending(i => i.DisplayName).ToList();
+    }
 
 
 
@@ -200,6 +245,7 @@ public sealed class SonyCard
         var result = new DeleteResult();
         var deletable = items.Where(i => i.CanDelete).ToList();
         if (deletable.Count == 0) return result;
+        if (!IsCameraCard) return DeletePlain(deletable, progress);
 
         result.BackupFolder = BackupMetadata(backupRoot);
 
@@ -244,6 +290,36 @@ public sealed class SonyCard
             catch (Exception ex) { result.Errors.Add("AVF_INFO: " + ex.Message); }
         }
 
+        return result;
+    }
+
+    /// <summary>
+    /// Ordinary folder: delete just the item's own files, like Explorer does (to the Recycle Bin
+    /// where the drive has one). No backup, no camera databases to touch.
+    /// </summary>
+    static DeleteResult DeletePlain(List<MediaItem> items, IProgress<(int done, int total)>? progress)
+    {
+        var result = new DeleteResult();
+        int n = 0;
+        foreach (var item in items)
+        {
+            bool allGone = true;
+            foreach (var f in item.Files)
+            {
+                try
+                {
+                    if (!File.Exists(f)) continue;
+                    File.SetAttributes(f, FileAttributes.Normal);
+                    Microsoft.VisualBasic.FileIO.FileSystem.DeleteFile(f,
+                        Microsoft.VisualBasic.FileIO.UIOption.OnlyErrorDialogs,
+                        Microsoft.VisualBasic.FileIO.RecycleOption.SendToRecycleBin);
+                    result.FilesDeleted++;
+                }
+                catch (Exception ex) { allGone = false; result.Errors.Add($"{Path.GetFileName(f)}: {ex.Message}"); }
+            }
+            if (allGone) result.ItemsDeleted++;
+            progress?.Report((++n, items.Count));
+        }
         return result;
     }
 

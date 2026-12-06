@@ -56,7 +56,7 @@ public partial class MainWindow : ChromeWindow
         {
             // Optional: SonyMediaManager.exe "X:\" opens a specific card/folder (e.g. a card reader shown as a fixed disk).
             var arg = Environment.GetCommandLineArgs().Skip(1).FirstOrDefault();
-            if (arg != null && Directory.Exists(arg) && SonyCard.LooksLikeSonyCard(arg)) { _fixedFolder = true; LoadCard(Path.GetFullPath(arg)); }
+            if (arg != null && Directory.Exists(arg)) { _fixedFolder = true; LoadCard(Path.GetFullPath(arg)); }
             else RefreshDrives();
             _driveTimer.Start();
         };
@@ -123,9 +123,8 @@ public partial class MainWindow : ChromeWindow
         var open = new MenuItem { Header = "Open a folder…" };
         open.Click += (_, _) =>
         {
-            var dlg = new Microsoft.Win32.OpenFolderDialog { Title = "Open a card copy or folder with DCIM" };
+            var dlg = new Microsoft.Win32.OpenFolderDialog { Title = "Open a card copy or any folder" };
             if (dlg.ShowDialog(this) != true) return;
-            if (!SonyCard.LooksLikeSonyCard(dlg.FolderName)) { App.Toasts.ShowWarning("That folder has no DCIM / PRIVATE / AVF_INFO.", "Not a camera card"); return; }
             _fixedFolder = true;
             LoadCard(dlg.FolderName);
         };
@@ -436,7 +435,8 @@ public partial class MainWindow : ChromeWindow
         }
         var files = targets.Sum(t => t.Item.Files.Count);
         var msg = $"{targets.Count} item(s), {files} file(s), {ItemViewModel.FormatSize(targets.Sum(t => t.Item.TotalBytes))}.\n" +
-                  "This can't be undone. Memory cards have no Recycle Bin." +
+                  (_card.IsCameraCard ? "This can't be undone. Memory cards have no Recycle Bin."
+                                      : "The files go to the Recycle Bin (deleted permanently if this drive has none).") +
                   (avchd > 0 ? $"\n\n{avchd} AVCHD clip(s) will be skipped. Delete those in the camera." : "");
         if (await AskDanger(this, $"Permanently delete {targets.Count} item(s)?", msg, "Delete") != MessageBoxResult.Yes) return;
         await RunDelete(targets);
@@ -446,9 +446,11 @@ public partial class MainWindow : ChromeWindow
     {
         if (_card == null) return;
         var targets = _all.Where(v => v.Item.CanDelete).ToList();
-        var msg = $"{targets.Count} photos and videos, {ItemViewModel.FormatSize(targets.Sum(t => t.Item.TotalBytes))}, on {_card.Root}.\n" +
-                  "The camera's photo and movie databases are reset too, so playback will be clean.\n\nThis can't be undone.";
-        if (await AskDanger(this, "Delete everything on the card?", msg, "Delete all") != MessageBoxResult.Yes) return;
+        var msg = $"{targets.Count} photos and videos, {ItemViewModel.FormatSize(targets.Sum(t => t.Item.TotalBytes))}, " +
+                  (_card.IsCameraCard
+                      ? $"on {_card.Root}.\nThe camera's photo and movie databases are reset too, so playback will be clean.\n\nThis can't be undone."
+                      : $"in {_card.Root}.\nOnly the photos and videos shown here are removed (to the Recycle Bin where available).");
+        if (await AskDanger(this, _card.IsCameraCard ? "Delete everything on the card?" : "Delete every photo and video in this folder?", msg, "Delete all") != MessageBoxResult.Yes) return;
         var check = await App.Dialogs.ShowAsync(new FluentMessageBoxOptions
         {
             Owner = this,
