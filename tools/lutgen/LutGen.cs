@@ -95,6 +95,96 @@ var looks = new List<(string folder, string file, Look look)>
     ("Nikon", "nikon-carbon", new("Nikon Carbon") { Mono = nikonBw, Exposure = -0.25, Contrast = 0.35 }),
 };
 
+// ---------------------------------------------------------------------------------------------------------------
+// Community recipes (folder "Sony Recipes"): in-camera settings shared for free, translated to this look model.
+// Input is still the a6400 Standard/AWB JPEG, so white balance is expressed relative to a ~5500K daylight scene.
+// Sharpness, clarity and detail settings are spatial and can't be expressed in a LUT, so they're ignored.
+// ---------------------------------------------------------------------------------------------------------------
+const double RefKelvin = 5500, MiredPerStep = 7; // Sony WB fine-tune: one A-B step is roughly 7 mired
+double Mired(double kelvin) => 1e6 / RefKelvin - 1e6 / kelvin;   // > 0: picture renders warmer than the scene
+double TempFromMired(double mired) => mired / 40;                // 40 mired ~ one Temp unit of this model
+Look Base(string title) => looks.First(l => l.look.Title == title).look;
+
+// Creative Look recipe: base look + Saturation/Contrast/Highlights/Shadows/Fade sliders + WB preset and shift.
+// ab: + amber / - blue steps, gm: + magenta / - green steps.
+Look CreativeLook(string title, Look baseLook, int sat, int contrast, int highlights, int shadows, int fade,
+                  double wbKelvin, double ab, double gm)
+{
+    var l = baseLook.As(title);
+    l.Saturation *= 1 + 0.03 * sat;
+    l.Contrast += 0.02 * contrast;
+    l.Highlights += highlights;
+    l.Shadows += shadows;
+    l.Fade += 0.012 * fade;
+    l.Temp += TempFromMired(Mired(wbKelvin) + ab * MiredPerStep);
+    l.Tint += 0.25 * gm;
+    return l;
+}
+
+var st = new Look("ST");
+const double Awb = RefKelvin, DaylightWb = RefKelvin, ShadeWb = 7000;
+var creativeRecipes = new (string file, Look look, string credit)[]
+{
+    ("courtyard-portrait", CreativeLook("Courtyard Portrait", Base("Sony Neutral"), -1, -3, -4, -3, 0, Awb, 0, 0), "Sanyuan Cat"),
+    ("flfilm-street-walk", CreativeLook("Flfilm Look Street Walk", Base("Sony FL (Film)"), 1, 1, -9, 6, 0, DaylightWb, 1, -1), "José_57"),
+    ("japanese-film", CreativeLook("Japanese Film", Base("Sony FL (Film)"), 0, 2, -4, 2, 1, Awb, -1, 0), "WangFanfan"),
+    ("fl-open-shadows", CreativeLook("FL Open Shadows", Base("Sony FL (Film)"), 0, 0, -9, 9, 0, Awb, -1, -1), "ryzx (\"Creative Look Recipe\")"),
+    ("sunny-fl-film", CreativeLook("Sunny FL Film", Base("Sony FL (Film)"), 1, 0, -9, 6, 0, ShadeWb, -1, -1), "José_57"),
+    ("winter-sunshine", CreativeLook("Winter Sunshine", st, 4, -2, 0, 1, 0, Awb, 0, 0), "aaa"),
+    ("maple-fuji", CreativeLook("Maple Fuji", Base("Sony FL (Film)"), 2, -2, -8, -2, 1, Awb, 3, -1), "Kaffeday (same settings as \"Leica Pop\" by byronxin)"),
+    ("atmospheric-portrait", CreativeLook("Atmospheric Portrait", Base("Sony VV2 (Vivid 2)"), 5, 9, -2, 1, 0, Awb, -2, 2), "Sam (also published as \"Silky Atmospheric\")"),
+    ("night-nt", CreativeLook("Night NT", Base("Sony Neutral"), 1, 2, -1, -3, 0, Awb, 2, 0), "byronxin (\"Night\")"),
+    ("cafe-premium-texture", CreativeLook("Cafe Premium Texture", Base("Sony IN (Instant)"), 0, 2, -2, -3, 0, Awb, 0, 0), "MoliMolly"),
+};
+
+// Picture Profile recipe. Reference = Still gamma + Still colour mode (what the a6400 JPEG already looks like).
+// depth: Color Depth R, G, B, C, M, Y (-7..+7): + makes that colour denser, i.e. more saturated and a bit darker.
+Look PictureProfile(string title, string gamma, int blackLevel, string blackGammaRange, int blackGamma, double? kneePoint,
+                    string colorMode, int sat, int colorPhase, int[] depth, double kelvin, double ab, double gm)
+{
+    var l = new Look(title);
+    switch (gamma)
+    {
+        case "Movie": l.Contrast = -0.1; break;
+        case "Cine1": l.Contrast = -0.25; l.Gamma = 0.97; l.Highlights = -2; break; // soft, highlight-protecting
+        case "Cine3": l.Contrast = -0.1; l.Highlights = -1; break;
+        case "S-Log": l.Contrast = -0.45; l.Gamma = 1.15; break;                     // flat, open midtones
+    }
+    l.Fade = 0.0015 * blackLevel;                                   // pedestal: + lifts, - crushes the blacks
+    l.Shadows += blackGamma * blackGammaRange switch { "Wide" => 0.8, "Middle" => 0.55, _ => 0.3 };
+    l.Highlights += kneePoint is { } p ? -(95 - p) / 10 : -1;       // lower knee = more highlight compression
+    var hues = new List<HueRule>();
+    switch (colorMode)
+    {   // S-Gamut colour modes in a non-log gamma render wide-gamut primaries as Rec.709: muted, slightly shifted
+        case "S-Gamut3.Cine": l.Saturation = 0.82; hues.AddRange([Greens(0.94, 5), Reds(1, 2)]); break;
+        case "S-Gamut3": l.Saturation = 0.77; hues.AddRange([Greens(0.9, 6), Reds(1, 3)]); break;
+    }
+    l.Saturation *= 1 + 0.012 * sat;                                // PP saturation runs -32..+32
+    l.HueRotate = 0.6 * colorPhase;                                 // subtle: ~0.6 degree per step
+    double[] centres = [0, 120, 240, 180, 300, 60];                 // R, G, B, C, M, Y
+    for (int i = 0; i < 6; i++)
+        if (depth[i] != 0) hues.Add(new(centres[i], 25, 1 + 0.03 * depth[i], 0, 1 - 0.015 * depth[i]));
+    l.Hues = [.. hues];
+    l.Temp = TempFromMired(Mired(kelvin) + ab * MiredPerStep);
+    l.Tint = 0.25 * gm;
+    return l;
+}
+
+var profileRecipes = new (string file, Look look)[]
+{
+    ("ektar-100-recipe", PictureProfile("Ektar 100 Recipe", "Still", 6, "Wide", -7, 75, "S-Gamut3.Cine", 25, 2, [-3, 7, 5, 5, 5, 1], 5000, 2, 1)),
+    ("ev-pro-plus-recipe", PictureProfile("Ev Pro+ Recipe", "Cine1", -10, "Middle", 7, null, "S-Gamut3", 25, 5, [-3, 4, 3, 3, -2, 2], 4300, 3.5, 0)),
+    ("fuji-400h-recipe", PictureProfile("Fuji 400H Recipe", "Movie", 0, "Wide", 7, 80, "Still", 11, -3, [-4, 7, -3, -3, -5, 0], 3500, 7, 0.25)),
+    ("portra-800-recipe", PictureProfile("Portra 800 Recipe", "S-Log", -15, "Middle", -7, 75, "Still", 20, 3, [3, 5, 5, 7, 7, -3], 4500, 7, 1)),
+    ("kodak-gold-recipe", PictureProfile("Kodak Gold Recipe", "Movie", -5, "Wide", 7, 75, "S-Gamut3", 32, 6, [-4, 0, 5, 5, 5, 4], 8000, -3, 1.75)),
+    ("cinestill-50d-recipe", PictureProfile("Cinestill 50D Recipe", "Still", 0, "Middle", 7, 75, "Still", 10, -3, [4, 5, -2, 3, 5, 2], 7400, -4, 1.5)),
+    ("senova-light-recipe", PictureProfile("Senova Light Recipe", "Cine3", -15, "Wide", 7, 85, "S-Gamut3", 20, 7, [-5, -1, 3, 4, 5, 2], 8000, -2, 2)),
+    ("vektro-100-recipe", PictureProfile("Vektro 100 Recipe", "Still", -15, "Wide", -7, 92.5, "S-Gamut3", 27, 6, [5, 7, 5, 5, 2, 0], 4000, 5, 0.5)),
+};
+
+foreach (var (file, look, _) in creativeRecipes) looks.Add(("Sony Recipes", file, look));
+foreach (var (file, look) in profileRecipes) looks.Add(("Sony Recipes", file, look));
+
 foreach (var (folder, file, look) in looks)
 {
     var dir = Path.Combine(outDir, folder);
@@ -125,14 +215,26 @@ record struct Vec(double R, double G, double B)
 }
 
 /// <summary>Hue-selective tweak: Gaussian weight around <see cref="Center"/> (HSV degrees).</summary>
-record HueRule(double Center, double Width, double Sat, double Shift);
+record HueRule(double Center, double Width, double Sat, double Shift, double Lum = 1);
 
 enum LogKind { None, SLog2SGamut, SLog3SGamut3Cine, SLog3SGamut3 }
 
 sealed class Look(string title)
 {
-    public string Title { get; } = title;
+    public string Title { get; private set; } = title;
     public double Exposure, Contrast, Temp, Tint, Fade, Vibrance;
+    /// <summary>Sony-style tone sliders in steps (-9..+9): lift/lower the bright or dark tones, ends stay put.</summary>
+    public double Highlights, Shadows;
+    /// <summary>Rotates every hue by this many degrees (Sony "Color Phase").</summary>
+    public double HueRotate;
+
+    /// <summary>Copy of this look under a new title, to build a recipe on top of a base look.</summary>
+    public Look As(string newTitle)
+    {
+        var copy = (Look)MemberwiseClone();
+        copy.Title = newTitle;
+        return copy;
+    }
     public double Saturation = 1, Gamma = 1;
     public HueRule[] Hues = [];
     public Vec ShadowTint, HighlightTint;
@@ -161,7 +263,7 @@ sealed class Look(string title)
             return Finish(m);
         }
 
-        if (Hues.Length > 0) e = ApplyHues(e);
+        if (Hues.Length > 0 || HueRotate != 0) e = ApplyHues(e);
         double l = e.Luma;
         double s = Saturation;
         if (Vibrance != 0)
@@ -185,14 +287,17 @@ sealed class Look(string title)
         x = Math.Clamp(x, 0, 1);
         double k = 1 + Contrast;
         x = x < 0.5 ? 0.5 * Math.Pow(2 * x, k) : 1 - 0.5 * Math.Pow(2 - 2 * x, k);
-        return Math.Pow(x, 1 / Gamma);
+        // Bumps peaking at 0.3 (shadows) and 0.7 (highlights), zero at black and white: 1 step = 1% there.
+        if (Shadows != 0 && x < 0.6) x += 0.01 * Shadows * x * (0.6 - x) / 0.09;
+        if (Highlights != 0 && x > 0.4) x += 0.01 * Highlights * (x - 0.4) * (1 - x) / 0.09;
+        return Math.Pow(Math.Clamp(x, 0, 1), 1 / Gamma);
     }
 
     Vec ApplyHues(Vec c)
     {
         var (h, s, v) = Hsv.From(c);
         if (s < 1e-6) return c;
-        double satMul = 1, shift = 0;
+        double satMul = 1, shift = HueRotate * Math.Min(1, s * 4), lumMul = 1;
         foreach (var rule in Hues)
         {
             double d = Math.Abs(h - rule.Center) % 360;
@@ -200,8 +305,9 @@ sealed class Look(string title)
             double w = Math.Exp(-0.5 * (d / rule.Width) * (d / rule.Width)) * Math.Min(1, s * 4); // spare near-greys
             satMul *= 1 + (rule.Sat - 1) * w;
             shift += rule.Shift * w;
+            lumMul *= 1 + (rule.Lum - 1) * w;
         }
-        return Hsv.To((h + shift + 360) % 360, Math.Clamp(s * satMul, 0, 1), v);
+        return Hsv.To(((h + shift) % 360 + 360) % 360, Math.Clamp(s * satMul, 0, 1), v * lumMul);
     }
 
     /// <summary>Rolls off pushed highlights instead of clipping them hard.</summary>

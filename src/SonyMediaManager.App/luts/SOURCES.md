@@ -89,3 +89,24 @@ The files below are original work made for this app by `tools/lutgen/LutGen.cs` 
 - `luts/Sony/`: Creative Style looks (Vivid, Neutral, Clear, Deep, Light, Landscape, Sunset, Night Scene, Autumn Leaves, B/W, Sepia), Creative Look looks (VV2, FL, IN, SH), and technical S-Log2 / S-Log3 to Rec.709 conversions for stills shot with picture profiles PP7–PP9. The conversions use Sony's published S-Log2/S-Log3 curves and S-Gamut/S-Gamut3/S-Gamut3.Cine primaries with a filmic highlight roll-off; they're only meant for log footage and look wrong on normal photos.
 - `luts/Canon/`: Picture Style looks (Standard, Landscape, Neutral, Faithful, Fine Detail, Monochrome).
 - `luts/Nikon/`: Picture Control looks (Standard, Neutral, Vivid, Portrait, Landscape, Flat, Monochrome) and Creative Picture Control looks (Dream, Morning, Pop, Sunday, Somber, Dramatic, Silence, Bleached, Melancholic, Pure, Denim, Toy, Sepia, Blue, Charcoal, Graphite, Binary, Carbon).
+
+# Community recipes (`luts/Sony Recipes/`)
+
+In-camera settings that photographers share for free, translated into LUTs by `tools/lutgen/LutGen.cs`. These LUTs don't copy any file: the settings are modelled (tone sliders, white balance and shift, colour mode, saturation, colour phase, per-colour depth), and the result is an approximation of what the camera would render. Sharpness, Clarity and Detail settings are spatial and can't be part of a LUT, so they're left out. Fixed Kelvin white balances are taken relative to a ~5500K daylight scene shot on AWB.
+
+**Creative Look recipes** from https://sonyfilmsimulations.com/en/ ("The cards on this site are free to copy"; FAQ: all recipes are free). Recipe names and authors as published:
+
+| File | Recipe | Author | Base |
+|---|---|---|---|
+| courtyard-portrait.cube | Courtyard Portrait | Sanyuan Cat | NT |
+| flfilm-street-walk.cube | Flfilm Look Street Walk | José_57 | FL |
+| japanese-film.cube | Japanese Film | WangFanfan | FL |
+| fl-open-shadows.cube | "Creative Look Recipe" (renamed FL Open Shadows) | ryzx | FL |
+| sunny-fl-film.cube | Sunny FL Film | José_57 | FL |
+| winter-sunshine.cube | Winter Sunshine | aaa | ST |
+| maple-fuji.cube | Maple Fuji (same settings as "Leica Pop" by byronxin) | Kaffeday | FL |
+| atmospheric-portrait.cube | Atmospheric Portrait (also "Silky Atmospheric") | Sam | VV2 |
+| night-nt.cube | Night | byronxin | NT |
+| cafe-premium-texture.cube | Cafe Premium Texture | MoliMolly | IN |
+
+**Picture Profile recipes** from the free "8 Free Film Emulations for Sony" settings sheet (author not named in the sheet): Ektar 100, Ev Pro+, Fuji 400H, Portra 800, Kodak Gold, Cinestill 50D, Senova Light, Vektro 100. The sheet lists Fuji 400H's Color Depth Y as "+-3"; it's taken as 0. Portra 800 lists Saturation "+20 or +32"; +20 is used.
