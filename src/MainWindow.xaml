@@ -1,0 +1,152 @@
+﻿<Window x:Class="A6400MediaManager.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vwp="clr-namespace:WpfToolkit.Controls;assembly=VirtualizingWrapPanel"
+        Title="a6400 Media Manager" Height="820" Width="1320" MinWidth="900" MinHeight="500"
+        Background="#16181C" Foreground="#E6E6E6" FontFamily="Segoe UI" FontSize="13">
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="Theme.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+            <Style x:Key="Bar" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                <Setter Property="Margin" Value="0,0,6,0"/>
+                <Setter Property="Padding" Value="12,6"/>
+            </Style>
+        </ResourceDictionary>
+    </Window.Resources>
+
+    <DockPanel>
+        <!-- Toolbar -->
+        <Border DockPanel.Dock="Top" Background="#1E2126" Padding="12,10" BorderBrush="#2C3038" BorderThickness="0,0,0,1">
+            <DockPanel>
+                <StackPanel Orientation="Horizontal" DockPanel.Dock="Left" VerticalAlignment="Center">
+                    <TextBlock Text="Card:" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                    <ComboBox x:Name="DriveBox" Width="190" Margin="0,0,6,0" SelectionChanged="DriveBox_SelectionChanged"/>
+                    <Button Content="⟳" ToolTip="Refresh (F5)" Click="Refresh_Click" Style="{StaticResource Bar}"/>
+                    <Rectangle Width="1" Fill="#3A3F48" Margin="6,0,12,0"/>
+                    <RadioButton x:Name="FilterAll" Content="All" IsChecked="True" GroupName="f" Checked="Filter_Changed"/>
+                    <RadioButton x:Name="FilterPhotos" Content="Photos" GroupName="f" Checked="Filter_Changed"/>
+                    <RadioButton x:Name="FilterVideos" Content="Videos" GroupName="f" Checked="Filter_Changed"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button x:Name="EditBtn" Content="Edit…" Click="Edit_Click" Style="{StaticResource Bar}"
+                            ToolTip="Edit each selected photo on its own (E)"/>
+                    <Button x:Name="BatchBtn" Content="Batch look / LUT…" Click="Batch_Click" Style="{StaticResource Bar}" Background="#2F6FDB" BorderBrush="#4A86EA"
+                            ToolTip="Apply one look to all selected photos and export them (B)"/>
+                    <Button x:Name="CopyBtn" Content="Copy to PC…" Click="Copy_Click" Style="{StaticResource Bar}"/>
+                    <Button x:Name="DeleteBtn" Content="Delete" Style="{StaticResource Danger}" Click="DeleteSelected_Click" Margin="0,0,6,0" Padding="12,6"
+                            ToolTip="Delete the selected items (Del)"/>
+                    <Button x:Name="DeleteAllBtn" Content="Delete ALL" Style="{StaticResource Danger}" Click="DeleteAll_Click" Margin="0,0,6,0" Padding="12,6"/>
+                    <Button x:Name="EjectBtn" Content="⏏ Eject" Click="Eject_Click" Style="{StaticResource Bar}" Margin="0"/>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- Info banner -->
+        <Border x:Name="Banner" DockPanel.Dock="Top" Background="#3A3115" BorderBrush="#7A6420" BorderThickness="0,0,0,1"
+                Padding="12,8" Visibility="Collapsed">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Content="✕" Padding="8,2" Click="CloseBanner_Click"/>
+                <TextBlock x:Name="BannerText" TextWrapping="Wrap" Foreground="#F3DFA2" VerticalAlignment="Center"/>
+            </DockPanel>
+        </Border>
+
+        <!-- Status bar -->
+        <Border DockPanel.Dock="Bottom" Background="#1E2126" Padding="12,6" BorderBrush="#2C3038" BorderThickness="0,1,0,0">
+            <DockPanel>
+                <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+                    <TextBlock Text="Size" Foreground="#A8ADB7" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                    <Slider x:Name="ZoomSlider" Width="120" Minimum="120" Maximum="320" Value="184" ValueChanged="Zoom_Changed" VerticalAlignment="Center"/>
+                </StackPanel>
+                <TextBlock x:Name="StatusText" Foreground="#A8ADB7" VerticalAlignment="Center"/>
+            </DockPanel>
+        </Border>
+
+        <Grid>
+            <!-- Empty state / help -->
+            <StackPanel x:Name="EmptyState" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="620">
+                <TextBlock Text="No camera card found" FontSize="22" FontWeight="SemiBold" Margin="0,0,0,12"/>
+                <TextBlock TextWrapping="Wrap" Foreground="#A8ADB7" LineHeight="22">
+                    1. On the a6400: MENU → Setup (toolbox) → USB Connection → <Bold>Mass Storage</Bold><LineBreak/>
+                    2. Connect the USB cable (camera shows "USB Mode" / "Connecting…").<LineBreak/>
+                    3. The card appears here automatically.<LineBreak/><LineBreak/>
+                    In "MTP" or "Auto" mode Windows only gets a limited view of the camera, and the camera's
+                    playback database cannot be kept in sync — that's what causes the "?" / unknown items after deleting in Explorer.
+                    An SD card reader works too.
+                </TextBlock>
+            </StackPanel>
+
+            <ListBox x:Name="Gallery" SelectionMode="Extended" Background="Transparent" BorderThickness="0" Foreground="#E6E6E6"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled" Padding="8"
+                     VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
+                     VirtualizingPanel.CacheLengthUnit="Page" VirtualizingPanel.CacheLength="1"
+                     VirtualizingPanel.ScrollUnit="Pixel"
+                     SelectionChanged="Gallery_SelectionChanged" MouseDoubleClick="Gallery_MouseDoubleClick"
+                     PreviewMouseRightButtonDown="Gallery_PreviewRightDown" KeyDown="Gallery_KeyDown" Visibility="Collapsed">
+                <ListBox.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <vwp:VirtualizingWrapPanel SpacingMode="None" StretchItems="False"/>
+                    </ItemsPanelTemplate>
+                </ListBox.ItemsPanel>
+                <ListBox.ContextMenu>
+                    <ContextMenu x:Name="GalleryMenu" Opened="GalleryMenu_Opened">
+                        <MenuItem x:Name="MiOpen" Header="Open" InputGestureText="Enter" Click="MiOpen_Click" FontWeight="SemiBold"/>
+                        <MenuItem x:Name="MiEdit" Header="Edit…" InputGestureText="E" Click="Edit_Click"/>
+                        <MenuItem x:Name="MiBatch" Header="Batch look / LUT…" InputGestureText="B" Click="Batch_Click"/>
+                        <MenuItem x:Name="MiQuick" Header="Quick export with look"/>
+                        <Separator/>
+                        <MenuItem x:Name="MiCopy" Header="Copy to PC…" Click="Copy_Click"/>
+                        <MenuItem x:Name="MiReveal" Header="Show in File Explorer" Click="MiReveal_Click"/>
+                        <MenuItem x:Name="MiCopyPath" Header="Copy file path" Click="MiCopyPath_Click"/>
+                        <Separator/>
+                        <MenuItem x:Name="MiSelectAll" Header="Select all" InputGestureText="Ctrl+A" Click="SelectAll_Click"/>
+                        <MenuItem x:Name="MiSelectPhotos" Header="Select all photos" Click="SelectPhotos_Click"/>
+                        <MenuItem x:Name="MiSelectVideos" Header="Select all videos" Click="SelectVideos_Click"/>
+                        <MenuItem x:Name="MiSelectDay" Header="Select same day" Click="SelectDay_Click"/>
+                        <Separator/>
+                        <MenuItem x:Name="MiDelete" Header="Delete…" InputGestureText="Del" Click="DeleteSelected_Click" Foreground="#FF8A8A"/>
+                    </ContextMenu>
+                </ListBox.ContextMenu>
+                <ListBox.ItemContainerStyle>
+                    <Style TargetType="ListBoxItem">
+                        <Setter Property="Margin" Value="4"/>
+                        <Setter Property="Padding" Value="0"/>
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="ListBoxItem">
+                                    <Border x:Name="bd" Background="#20242A" BorderBrush="#20242A" BorderThickness="3" CornerRadius="6">
+                                        <ContentPresenter/>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="bd" Property="BorderBrush" Value="#3E4652"/></Trigger>
+                                        <Trigger Property="IsSelected" Value="True">
+                                            <Setter TargetName="bd" Property="BorderBrush" Value="#3B8EEA"/>
+                                            <Setter TargetName="bd" Property="Background" Value="#1D3350"/>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </ListBox.ItemContainerStyle>
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel Width="{Binding TileWidth, RelativeSource={RelativeSource AncestorType=Window}}">
+                            <Grid Height="{Binding TileHeight, RelativeSource={RelativeSource AncestorType=Window}}" Background="#0E0F12">
+                                <Image Source="{Binding Thumbnail}" Stretch="Uniform" RenderOptions.BitmapScalingMode="Linear"/>
+                                <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="4" Background="#CC000000" CornerRadius="3" Padding="5,1">
+                                    <TextBlock Text="{Binding Badge}" FontSize="10" FontWeight="SemiBold" Foreground="{Binding BadgeBrush}"/>
+                                </Border>
+                                <TextBlock Text="▶" FontSize="28" Foreground="#DDFFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                           Visibility="{Binding PlayIconVisibility}"/>
+                            </Grid>
+                            <TextBlock Text="{Binding Name}" Margin="6,4,6,0" FontWeight="SemiBold"/>
+                            <TextBlock Text="{Binding Info}" Margin="6,0,6,5" FontSize="11" Foreground="#8E949E"/>
+                        </StackPanel>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </Grid>
+    </DockPanel>
+</Window>

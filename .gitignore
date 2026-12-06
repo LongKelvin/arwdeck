@@ -1,0 +1,8 @@
+﻿# build output
+bin/
+obj/
+dist/
+dist-*/
+*.user
+.vs/
+*.part
