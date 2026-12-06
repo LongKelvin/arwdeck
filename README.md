@@ -32,10 +32,22 @@ installer\build.ps1
 ```
 
 This publishes the app and builds both installers into `installer\output` (requires [Inno Setup 6](https://jrsoftware.org/isdl.php)).
+For a quick build: `dotnet build SonyMediaManager.sln`. The version number is in `Directory.Build.props`.
+
+## Architecture
+
+| Project | What's in it |
+|---|---|
+| `src/SonyMediaManager.Core` | No UI. Card scan and safe delete (`SonyCard`), colour engine, LUTs, pixel buffers, export options and naming, settings model, interfaces (`IImageLoader`, `IImageEncoder`, `ILutLibrary`, `ISettingsStore`) and use cases (`ExportService`, `FileCopier`). |
+| `src/SonyMediaManager.Infrastructure` | WIC decoding and bionz-cli RAW develop, ImageMagick encoding, LUT library, JSON settings, thumbnail disk cache, DI registration (`AddMediaServices`). |
+| `src/SonyMediaManager.App` | WPF, MVVM ([CommunityToolkit.Mvvm](https://learn.microsoft.com/dotnet/communitytoolkit/mvvm/)). `Views` (windows and XAML only), `ViewModels`, `Services` (dialogs, windows, shell, drive monitor, thumbnails, export), `Behaviors`, `Converters`, `Themes`. |
+
+Dependencies point inwards: App → Infrastructure → Core. View models get their services through constructor injection (`App.xaml.cs` is the composition root) and never create windows or dialogs themselves. A new feature usually means a use case in Core, an implementation in Infrastructure if it needs IO, then a view model and a view.
 
 ## Dependencies
 
 * [.NET 10](https://dotnet.microsoft.com/) WPF
+* [CommunityToolkit.Mvvm](https://www.nuget.org/packages/CommunityToolkit.Mvvm): view models, commands
 * [FluentDialogs.Wpf](https://www.nuget.org/packages/FluentDialogs.Wpf): dialogs, progress, toasts
 * [Magick.NET](https://github.com/dlemstra/Magick.NET): image encoding
 * [VirtualizingWrapPanel](https://github.com/sbaeumlisberger/VirtualizingWrapPanel): gallery layout

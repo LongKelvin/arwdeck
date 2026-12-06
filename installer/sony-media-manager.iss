@@ -44,7 +44,7 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 [Files]
 Source: "{#SourceDir}\{#AppExe}"; DestDir: "{app}"; Flags: ignoreversion
 ; the 19 default looks; user-added .cube files live in %LOCALAPPDATA%\SonyMediaManager\luts and are kept on uninstall
-Source: "..\src\luts\*.cube"; DestDir: "{app}\luts"; Flags: ignoreversion
+Source: "..\src\SonyMediaManager.App\luts\*.cube"; DestDir: "{app}\luts"; Flags: ignoreversion
 
 [Icons]
 Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#AppExe}"
