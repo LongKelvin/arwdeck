@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using System.Windows.Media;
 using A6400MediaManager.Core;
@@ -32,45 +33,60 @@ public sealed class AdjustPanel : StackPanel
     readonly ObservableCollection<LookEntry> _looks = new();
     readonly List<(Slider slider, TextBlock value, SliderSpec spec)> _sliders = new();
     readonly ListBox _lookList;
-    readonly ComboBox _source;
+    readonly RadioButton[] _sourceButtons;
+    static readonly SourceMode[] SourceChoices = { SourceMode.CameraJpeg, SourceMode.RawMatched, SourceMode.RawStock };
     readonly TextBlock _sourceNote;
     bool _suppress;
     PixelImage? _previewBase;
     int _previewGen;
     IReadOnlyList<CubeLut> _luts = Array.Empty<CubeLut>();
 
-    static readonly Brush Muted = new SolidColorBrush(Color.FromRgb(0x8E, 0x94, 0x9E));
 
     public AdjustPanel()
     {
         // ---- source
         Children.Add(Section("SOURCE"));
-        _source = new ComboBox { ItemsSource = Enum.GetValues<SourceMode>(), Margin = new Thickness(0, 0, 0, 4) };
-        _source.ItemTemplate = new DataTemplate { VisualTree = TextTemplate() };
-        _source.SelectionChanged += (_, _) =>
+        // segmented: Camera JPG | RAW matched | RAW stock
+        var seg = new UniformGrid { Columns = 3 };
+        _sourceButtons = new[] { "Camera JPG", "RAW matched", "RAW stock" }.Select((label, i) =>
         {
-            if (_suppress || _source.SelectedItem is not SourceMode m) return;
-            Settings.Source = m;
-            UpdateSourceNote();
-            Changed?.Invoke(true);
-        };
-        Children.Add(_source);
-        _sourceNote = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 11, Foreground = Muted, Margin = new Thickness(0, 0, 0, 4) };
+            var rb = new RadioButton { Content = label, GroupName = "source-" + GetHashCode(), Padding = new Thickness(4, 0, 4, 0), Height = 30, FontSize = 12 };
+            rb.SetResourceReference(StyleProperty, "Segment");
+            var mode = SourceChoices[i];
+            rb.Checked += (_, _) =>
+            {
+                if (_suppress) return;
+                Settings.Source = mode;
+                UpdateSourceNote();
+                Changed?.Invoke(true);
+            };
+            seg.Children.Add(rb);
+            return rb;
+        }).ToArray();
+        var segHost = new Border { Child = seg, Margin = new Thickness(0, 0, 0, 8) };
+        segHost.SetResourceReference(StyleProperty, "SegmentHost");
+        Children.Add(segHost);
+        _sourceNote = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 12, Margin = new Thickness(0, 0, 0, 4), LineHeight = 17 };
+        _sourceNote.SetResourceReference(TextBlock.ForegroundProperty, "MutedBrush");
         Children.Add(_sourceNote);
 
         // ---- looks
-        var addBtn = new Button { Content = "Add .cube…", Padding = new Thickness(8, 2, 8, 2), FontSize = 11 };
+        var addBtn = new Button { Content = "Add .cube…", FontSize = 12, MinHeight = 26 };
+        addBtn.SetResourceReference(StyleProperty, "Ghost");
+        addBtn.SetResourceReference(Control.ForegroundProperty, "AccentBrush");
         addBtn.Click += async (_, _) => await AddLutAsync();
         var head = new DockPanel { Margin = new Thickness(0, 14, 0, 6) };
         DockPanel.SetDock(addBtn, Dock.Right);
         head.Children.Add(addBtn);
-        head.Children.Add(new TextBlock { Text = "LOOK (LUT)", FontSize = 11, FontWeight = FontWeights.SemiBold, Foreground = Muted, VerticalAlignment = VerticalAlignment.Center });
+        var lookLabel = new TextBlock { Text = "LOOK", FontSize = 11, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center };
+        lookLabel.SetResourceReference(TextBlock.ForegroundProperty, "MutedBrush");
+        head.Children.Add(lookLabel);
         Children.Add(head);
 
         _lookList = new ListBox
         {
             ItemsSource = _looks, Background = Brushes.Transparent, BorderThickness = new Thickness(0), MaxHeight = 330,
-            ItemsPanel = new ItemsPanelTemplate(new FrameworkElementFactory(typeof(WrapPanel))),
+            ItemsPanel = new ItemsPanelTemplate(UniformColumns()),
             ItemTemplate = LookTemplate(),
             ItemContainerStyle = LookContainerStyle(),
         };
@@ -118,8 +134,17 @@ public sealed class AdjustPanel : StackPanel
         Settings = s;
         _suppress = true;
         foreach (var (slider, value, spec) in _sliders) { slider.Value = spec.Get(s); value.Text = slider.Value.ToString(spec.Format); }
-        _source.SelectedItem = s.Source;
-        _source.IsEnabled = hasRaw;
+        var shown = s.Source == SourceMode.Auto ? (hasJpeg ? SourceMode.CameraJpeg : SourceMode.RawStock) : s.Source;
+        for (int i = 0; i < 3; i++)
+        {
+            _sourceButtons[i].IsChecked = SourceChoices[i] == shown;
+            _sourceButtons[i].IsEnabled = SourceChoices[i] switch
+            {
+                SourceMode.CameraJpeg => hasJpeg,
+                SourceMode.RawMatched => hasRaw && hasJpeg,
+                _ => hasRaw,
+            };
+        }
         _lookList.SelectedItem = _looks.FirstOrDefault(l => l.Lut?.Path == s.LutPath) ?? _looks.FirstOrDefault();
         if (_lookList.SelectedItem != null) _lookList.ScrollIntoView(_lookList.SelectedItem);
         _hasRaw = hasRaw; _hasJpeg = hasJpeg;
@@ -193,10 +218,20 @@ public sealed class AdjustPanel : StackPanel
 
     // ------------------------------------------------------------ UI helpers
 
-    static TextBlock Section(string text) => new()
+    static TextBlock Section(string text)
     {
-        Text = text, FontSize = 11, FontWeight = FontWeights.SemiBold, Foreground = Muted, Margin = new Thickness(0, 16, 0, 8),
-    };
+        var tb = new TextBlock { Text = text, FontSize = 11, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 18, 0, 8) };
+        tb.SetResourceReference(TextBlock.ForegroundProperty, "MutedBrush");
+        return tb;
+    }
+
+    /// <summary>Three equal columns for the look tiles.</summary>
+    static FrameworkElementFactory UniformColumns()
+    {
+        var f = new FrameworkElementFactory(typeof(UniformGrid));
+        f.SetValue(UniformGrid.ColumnsProperty, 3);
+        return f;
+    }
 
     static FrameworkElementFactory TextTemplate()
     {
@@ -214,7 +249,7 @@ public sealed class AdjustPanel : StackPanel
     static DataTemplate LookTemplate()
     {
         var panel = new FrameworkElementFactory(typeof(StackPanel));
-        panel.SetValue(WidthProperty, 80.0);
+
         var img = new FrameworkElementFactory(typeof(Image));
         img.SetBinding(Image.SourceProperty, new Binding(nameof(LookEntry.Preview)));
         img.SetValue(HeightProperty, 54.0);
@@ -222,7 +257,7 @@ public sealed class AdjustPanel : StackPanel
         var text = new FrameworkElementFactory(typeof(TextBlock));
         text.SetBinding(TextBlock.TextProperty, new Binding(nameof(LookEntry.Name)));
         text.SetValue(TextBlock.FontSizeProperty, 10.0);
-        text.SetValue(TextBlock.ForegroundProperty, Brushes.Gainsboro);
+        text.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
         text.SetValue(TextBlock.TextTrimmingProperty, TextTrimming.CharacterEllipsis);
         text.SetValue(MarginProperty, new Thickness(4, 2, 4, 3));
         panel.AppendChild(img);
@@ -235,26 +270,30 @@ public sealed class AdjustPanel : StackPanel
         var border = new FrameworkElementFactory(typeof(Border), "bd");
         border.SetValue(Border.BorderBrushProperty, Brushes.Transparent);
         border.SetValue(Border.BorderThicknessProperty, new Thickness(2));
-        border.SetValue(Border.CornerRadiusProperty, new CornerRadius(4));
-        border.SetValue(Border.BackgroundProperty, new SolidColorBrush(Color.FromRgb(0x22, 0x26, 0x2C)));
+        border.SetValue(Border.CornerRadiusProperty, new CornerRadius(8));
+        border.SetResourceReference(Border.BackgroundProperty, "RaisedBrush");
+        border.SetValue(ClipToBoundsProperty, true);
         border.AppendChild(new FrameworkElementFactory(typeof(ContentPresenter)));
         var tpl = new ControlTemplate(typeof(ListBoxItem)) { VisualTree = border };
         var over = new Trigger { Property = UIElement.IsMouseOverProperty, Value = true };
-        over.Setters.Add(new Setter(Border.BorderBrushProperty, new SolidColorBrush(Color.FromRgb(0x3E, 0x46, 0x52)), "bd"));
+        over.Setters.Add(new Setter(Border.BorderBrushProperty, new DynamicResourceExtension("LineBrush"), "bd"));
         var sel = new Trigger { Property = ListBoxItem.IsSelectedProperty, Value = true };
-        sel.Setters.Add(new Setter(Border.BorderBrushProperty, new SolidColorBrush(Color.FromRgb(0x3B, 0x8E, 0xEA)), "bd"));
+        sel.Setters.Add(new Setter(Border.BorderBrushProperty, new DynamicResourceExtension("AccentBrush"), "bd"));
         tpl.Triggers.Add(over);
         tpl.Triggers.Add(sel);
         var style = new Style(typeof(ListBoxItem));
-        style.Setters.Add(new Setter(MarginProperty, new Thickness(2)));
+        style.Setters.Add(new Setter(MarginProperty, new Thickness(3)));
+        style.Setters.Add(new Setter(FocusVisualStyleProperty, null));
         style.Setters.Add(new Setter(Control.TemplateProperty, tpl));
         return style;
     }
 
     void AddSlider(Panel host, SliderSpec spec)
     {
-        var label = new TextBlock { Text = spec.Label, Foreground = Brushes.Gainsboro };
-        var value = new TextBlock { Foreground = Muted, HorizontalAlignment = HorizontalAlignment.Right };
+        var label = new TextBlock { Text = spec.Label };
+        label.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
+        var value = new TextBlock { HorizontalAlignment = HorizontalAlignment.Right };
+        value.SetResourceReference(TextBlock.ForegroundProperty, "MutedBrush");
         var head = new DockPanel { ToolTip = "Double-click to reset", Background = Brushes.Transparent, Margin = new Thickness(0, 4, 0, 0) };
         DockPanel.SetDock(value, Dock.Right);
         head.Children.Add(value);

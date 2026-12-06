@@ -1,0 +1,11 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <title>a6400 Media Manager</title>
+  <rect x="8" y="8" width="240" height="240" rx="56" fill="#16171A"/>
+  <g transform="translate(44 44) scale(0.65625)">
+  <path fill="#ECECEE" d="M28 28H100V50H50V100H28Z M228 28V100H206V50H156V28Z M28 228V156H50V206H100V228Z M228 228H156V206H206V156H228Z"/>
+  <path fill="#F2B33D" d="M82.52 128A58 58 0 0 1 173.48 128Z"/>
+  <path fill="#F07A4A" d="M78.36 134H177.64A58 58 0 0 1 183.75 148H72.25A58 58 0 0 1 78.36 134Z"/>
+  <path fill="#D9457A" d="M70.87 154H185.13A58 58 0 0 1 186 164H70A58 58 0 0 1 70.87 154Z"/>
+  <path fill="#ECECEE" d="M58 176H198V188H58Z"/>
+</g>
+</svg>

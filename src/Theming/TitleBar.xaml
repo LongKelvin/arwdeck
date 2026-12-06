@@ -1,0 +1,60 @@
+<UserControl x:Class="A6400MediaManager.Theming.TitleBar"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+             Height="44">
+    <UserControl.Resources>
+        <ResourceDictionary Source="/A6400MediaManager;component/Theme.xaml"/>
+    </UserControl.Resources>
+    <Border Background="{DynamicResource ChromeBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,0,1">
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="14,0,0,0">
+                <Image Source="{StaticResource LogoMarkSmall}" Width="20" Height="20" Margin="0,0,10,0"
+                       RenderOptions.BitmapScalingMode="HighQuality"/>
+                <TextBlock Text="{Binding Title, RelativeSource={RelativeSource AncestorType=UserControl}}" FontWeight="SemiBold" VerticalAlignment="Center"
+                           Foreground="{DynamicResource TextBrush}"/>
+                <TextBlock Text="{Binding Subtitle, RelativeSource={RelativeSource AncestorType=UserControl}}" Margin="10,0,0,0" VerticalAlignment="Center"
+                           Foreground="{DynamicResource MutedBrush}" TextTrimming="CharacterEllipsis"/>
+                <ContentPresenter Content="{Binding LeftContent, RelativeSource={RelativeSource AncestorType=UserControl}}" Margin="12,0,0,0" VerticalAlignment="Center"
+                                  shell:WindowChrome.IsHitTestVisibleInChrome="True"/>
+            </StackPanel>
+
+            <ContentPresenter Grid.Column="2" Content="{Binding CenterContent, RelativeSource={RelativeSource AncestorType=UserControl}}" VerticalAlignment="Center"
+                              shell:WindowChrome.IsHitTestVisibleInChrome="True"/>
+
+            <ContentPresenter Grid.Column="4" Content="{Binding RightContent, RelativeSource={RelativeSource AncestorType=UserControl}}" VerticalAlignment="Center" Margin="0,0,4,0"
+                              shell:WindowChrome.IsHitTestVisibleInChrome="True"/>
+
+            <StackPanel Grid.Column="5" Orientation="Horizontal">
+                <Button x:Name="ThemeBtn" Style="{StaticResource Icon}" Click="Theme_Click" Margin="0,0,2,0" VerticalAlignment="Center"
+                        ToolTip="Switch light / dark" AutomationProperties.Name="Switch theme">
+                    <Path x:Name="ThemeGlyph" Width="16" Height="16" Stretch="Uniform" Stroke="{DynamicResource MutedBrush}" StrokeThickness="1.6"
+                          Data="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>
+                </Button>
+                <Button x:Name="SettingsBtn" Style="{StaticResource Icon}" Click="Settings_Click" Margin="0,0,6,0" VerticalAlignment="Center"
+                        ToolTip="Settings" AutomationProperties.Name="Settings">
+                    <Path Width="16" Height="16" Stretch="Uniform" Stroke="{DynamicResource MutedBrush}" StrokeThickness="1.6"
+                          Data="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>
+                </Button>
+                <Button x:Name="MinBtn" Style="{StaticResource Caption}" Click="Min_Click" AutomationProperties.Name="Minimize">
+                    <Path Data="M0 5H10" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1" Width="10" Height="10"/>
+                </Button>
+                <Button x:Name="MaxBtn" Style="{StaticResource Caption}" Click="Max_Click" AutomationProperties.Name="Maximize">
+                    <Path x:Name="MaxGlyph" Data="M0.5 0.5H9.5V9.5H0.5Z" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1" Width="10" Height="10"/>
+                </Button>
+                <Button x:Name="CloseBtn" Style="{StaticResource CaptionClose}" Click="Close_Click" AutomationProperties.Name="Close">
+                    <Path Data="M0 0L10 10M10 0L0 10" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1" Width="10" Height="10"/>
+                </Button>
+            </StackPanel>
+        </Grid>
+    </Border>
+</UserControl>

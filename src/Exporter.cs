@@ -21,10 +21,16 @@ public sealed class ExportOptions
 
     public ExportOptions Clone() => (ExportOptions)MemberwiseClone();
 
+    [System.Text.Json.Serialization.JsonIgnore]
     public string Extension => Format switch { ExportFormat.Tiff => ".tif", ExportFormat.Png => ".png", _ => ".jpg" };
 
-    /// <summary>Last used options, shared by the editor and the batch window for the session.</summary>
-    public static ExportOptions Last { get; set; } = new();
+    /// <summary>Last used options (saved in settings.json), shared by the editor, batch looks and Quick export.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public static ExportOptions Last
+    {
+        get => Theming.AppSettings.Current.Export;
+        set { Theming.AppSettings.Current.Export = value; Theming.AppSettings.Current.Save(); }
+    }
 }
 
 public static class Exporter

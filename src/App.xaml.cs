@@ -18,11 +18,12 @@ public partial class App : Application
         Services = new ServiceCollection()
             .AddFluentDialogs(o =>
             {
-                o.DefaultPreset = MessageBoxTheme.Dark;   // matches the app's dark UI
-                o.UseSystemAccentColor = true;
+                o.DefaultPreset = MessageBoxTheme.Dark;   // ThemeService switches it to match the app
+                o.UseSystemAccentColor = false;           // ThemeService sets the accent (Windows or preset)
             })
             .BuildServiceProvider();
 
+        Theming.ThemeService.Initialize(); // Safelight tokens + Fluent controls + FluentDialogs, follows Windows live
         ThumbnailService.Start(Dispatcher);
         _ = LutLibrary.GetAsync(); // parse the looks in the background while the gallery loads
         new MainWindow().Show();

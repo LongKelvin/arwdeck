@@ -7,7 +7,7 @@ using A6400MediaManager.Core;
 
 namespace A6400MediaManager;
 
-public partial class PreviewWindow : Window
+public partial class PreviewWindow : Theming.ChromeWindow
 {
     readonly List<ItemViewModel> _items;
     int _index;
@@ -48,6 +48,8 @@ public partial class PreviewWindow : Window
         Message.Text = "";
         DeleteBtn.IsEnabled = item.CanDelete;
         Title = $"{item.DisplayName} — {_index + 1}/{_items.Count}";
+        Bar.Title = item.DisplayName;
+        Bar.Subtitle = $"{_index + 1} of {_items.Count}";
         Caption.Text = $"{item.Badge} · {item.Taken:yyyy-MM-dd HH:mm:ss} · {ItemViewModel.FormatSize(item.TotalBytes)} · " +
                        string.Join(", ", item.Files.Select(Path.GetFileName));
 

@@ -58,7 +58,7 @@ public static class ThumbnailService
         var src = vm.Item.ThumbnailSource;
         if (src == null) return null;
         var key = Convert.ToHexString(SHA1.HashData(Encoding.UTF8.GetBytes(
-            $"{src}|{vm.Item.TotalBytes}|{vm.Item.Taken.Ticks}|v1")));
+            $"{src}|{vm.Item.TotalBytes}|{vm.Item.Taken.Ticks}|v2")));
         var cached = Path.Combine(CacheDir, key + ".jpg");
         if (File.Exists(cached))
             return ItemViewModel.Decode(File.ReadAllBytes(cached), 0);

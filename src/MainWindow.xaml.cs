@@ -7,12 +7,13 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 using A6400MediaManager.Core;
+using A6400MediaManager.Theming;
 using FluentDialogs.Enums;
 using FluentDialogs.Models;
 
 namespace A6400MediaManager;
 
-public partial class MainWindow : Window
+public partial class MainWindow : ChromeWindow
 {
     static readonly string BackupRoot = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "A6400MediaManager", "metadata-backups");
@@ -20,9 +21,15 @@ public partial class MainWindow : Window
     ObservableCollection<ItemViewModel> _view = new();
     List<ItemViewModel> _all = new();
     SonyCard? _card;
+    string? _root;                 // card / folder being shown
+    bool _fixedFolder;             // opened from the command line or "Open folder…": no drive polling
+    List<DriveInfo> _drives = new();
     string _knownDrives = "";
+    DateTime? _day;                // shooting-day filter
     bool _busy;
     readonly DispatcherTimer _driveTimer = new() { Interval = TimeSpan.FromSeconds(2) };
+
+    public sealed record DayEntry(DateTime Date, string Label, int Count);
 
     // Tile size (zoom slider). Bound from the item template.
     public static readonly DependencyProperty TileWidthProperty = DependencyProperty.Register(nameof(TileWidth), typeof(double), typeof(MainWindow), new(184.0));
@@ -33,23 +40,24 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        TitleSlots.Children.Clear();
+        Bar.LeftContent = CardChip;
+        Bar.CenterContent = FilterHost;
         Gallery.ItemsSource = _view;
-        _driveTimer.Tick += (_, _) => { if (!_busy) RefreshDrives(); };
+        ZoomSlider.Value = AppSettings.Current.TileSize;
+        _driveTimer.Tick += (_, _) => { if (!_busy && !_fixedFolder) RefreshDrives(); };
         Loaded += (_, _) =>
         {
             // Optional: A6400MediaManager.exe "X:\" opens a specific card/folder (e.g. a card reader shown as a fixed disk).
             var arg = Environment.GetCommandLineArgs().Skip(1).FirstOrDefault();
-            if (arg != null && Directory.Exists(arg) && SonyCard.LooksLikeSonyCard(arg))
-            {
-                DriveBox.ItemsSource = new[] { new DriveEntry(Path.GetFullPath(arg), Path.GetFullPath(arg)) };
-                DriveBox.SelectedIndex = 0;
-                return; // fixed folder: no drive polling
-            }
-            RefreshDrives(); _driveTimer.Start();
+            if (arg != null && Directory.Exists(arg) && SonyCard.LooksLikeSonyCard(arg)) { _fixedFolder = true; LoadCard(Path.GetFullPath(arg)); }
+            else RefreshDrives();
+            _driveTimer.Start();
         };
         PreviewKeyDown += (_, e) => { if (e.Key == Key.F5) Refresh_Click(this, e); };
         _ = LutLibrary.GetAsync().ContinueWith(_ => Dispatcher.BeginInvoke(BuildQuickLookMenu));
         LutLibrary.Changed += () => Dispatcher.BeginInvoke(BuildQuickLookMenu);
+        Closing += (_, _) => AppSettings.Current.Save();
         UpdateButtons();
     }
 
@@ -57,61 +65,119 @@ public partial class MainWindow : Window
     {
         TileWidth = Math.Round(e.NewValue);
         TileHeight = Math.Round(e.NewValue * 2 / 3);
+        AppSettings.Current.TileSize = TileWidth;
     }
 
-    // ------------------------------------------------------------ drives
+    // ------------------------------------------------------------ cards / drives
 
     void RefreshDrives(bool force = false)
     {
-        var cards = SonyCard.FindCards();
-        var sig = string.Join("|", cards.Select(d => d.Name + d.VolumeLabel));
+        _drives = SonyCard.FindCards();
+        var sig = string.Join("|", _drives.Select(d => d.Name + d.VolumeLabel));
         if (!force && sig == _knownDrives) return;
         _knownDrives = sig;
-
-        var previous = (DriveBox.SelectedItem as DriveEntry)?.Root;
-        DriveBox.ItemsSource = cards.Select(d => new DriveEntry(d)).ToList();
-        var again = DriveBox.Items.Cast<DriveEntry>().FirstOrDefault(e => e.Root == previous);
-        DriveBox.SelectedItem = again ?? DriveBox.Items.Cast<DriveEntry>().FirstOrDefault();
-        if (DriveBox.SelectedItem == null) LoadCard(null); // otherwise SelectionChanged loads it
+        var keep = _drives.FirstOrDefault(d => d.RootDirectory.FullName == _root);
+        LoadCard((keep ?? _drives.FirstOrDefault())?.RootDirectory.FullName);
     }
 
-    sealed record DriveEntry(string Root, string Label)
+    void CardChip_Click(object sender, RoutedEventArgs e)
     {
-        public DriveEntry(DriveInfo d) : this(d.RootDirectory.FullName,
-            $"{d.Name.TrimEnd('\\')}  {d.VolumeLabel}  ({ItemViewModel.FormatSize(d.AvailableFreeSpace)} free)") { }
-        public override string ToString() => Label;
+        CardMenu.Items.Clear();
+        foreach (var d in _drives)
+        {
+            string label;
+            try { label = $"{d.Name.TrimEnd('\\')}  {d.VolumeLabel}  ·  {ItemViewModel.FormatSize(d.AvailableFreeSpace)} free"; }
+            catch { label = d.Name; }
+            var mi = new MenuItem { Header = label, IsCheckable = true, IsChecked = d.RootDirectory.FullName == _root };
+            var root = d.RootDirectory.FullName;
+            mi.Click += (_, _) => { _fixedFolder = false; LoadCard(root); };
+            CardMenu.Items.Add(mi);
+        }
+        if (_drives.Count == 0) CardMenu.Items.Add(new MenuItem { Header = "No camera or card reader found", IsEnabled = false });
+        CardMenu.Items.Add(new Separator());
+        var open = new MenuItem { Header = "Open a folder…" };
+        open.Click += (_, _) =>
+        {
+            var dlg = new Microsoft.Win32.OpenFolderDialog { Title = "Open a card copy or folder with DCIM" };
+            if (dlg.ShowDialog(this) != true) return;
+            if (!SonyCard.LooksLikeSonyCard(dlg.FolderName)) { App.Toasts.ShowWarning("That folder has no DCIM / PRIVATE / AVF_INFO.", "Not a camera card"); return; }
+            _fixedFolder = true;
+            LoadCard(dlg.FolderName);
+        };
+        CardMenu.Items.Add(open);
+        var refresh = new MenuItem { Header = "Refresh", InputGestureText = "F5" };
+        refresh.Click += Refresh_Click;
+        CardMenu.Items.Add(refresh);
+        CardMenu.PlacementTarget = CardChip;
+        CardMenu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
+        CardMenu.IsOpen = true;
     }
-
-    void DriveBox_SelectionChanged(object sender, SelectionChangedEventArgs e) =>
-        LoadCard((DriveBox.SelectedItem as DriveEntry)?.Root);
 
     void Refresh_Click(object sender, RoutedEventArgs e)
     {
-        if (_driveTimer.IsEnabled) RefreshDrives(force: true);
-        else LoadCard((DriveBox.SelectedItem as DriveEntry)?.Root);
+        if (_fixedFolder) LoadCard(_root);
+        else { _knownDrives = ""; RefreshDrives(force: true); }
+    }
+
+    void UpdateCardInfo()
+    {
+        if (_root == null)
+        {
+            CardText.Text = "No card"; CardDot.Fill = Brushes.Gray;
+            CardUsageText.Text = "–"; CardUsageBar.Width = 0;
+            return;
+        }
+        CardDot.Fill = new SolidColorBrush(Color.FromRgb(0x3F, 0xB9, 0x50));
+        try
+        {
+            var d = new DriveInfo(Path.GetPathRoot(_root)!);
+            var mode = d.DriveType == DriveType.Removable ? "Mass Storage" : "Folder";
+            CardText.Text = _fixedFolder && _root.Length > 3 ? _root : $"{d.Name.TrimEnd('\\')}  ·  {mode}  ·  {ItemViewModel.FormatSize(d.AvailableFreeSpace)} free";
+            long used = d.TotalSize - d.AvailableFreeSpace;
+            CardUsageText.Text = $"{ItemViewModel.FormatSize(used)} / {ItemViewModel.FormatSize(d.TotalSize)}";
+            CardUsageBar.Width = 182.0 * used / Math.Max(1, d.TotalSize);
+        }
+        catch { CardText.Text = _root; }
     }
 
     async void LoadCard(string? root)
     {
         ThumbnailService.Reset();
+        _root = root;
         _card = root == null ? null : new SonyCard(root);
         _all = new();
+        _day = null;
         SetView(Enumerable.Empty<ItemViewModel>());
+        DayList.ItemsSource = null;
+        DayAll.IsChecked = true;
+        UpdateCardInfo();
         EmptyState.Visibility = _card == null ? Visibility.Visible : Visibility.Collapsed;
         Gallery.Visibility = _card == null ? Visibility.Collapsed : Visibility.Visible;
-        if (_card == null) { StatusText.Text = "Waiting for camera (Mass Storage mode) or card reader…"; UpdateButtons(); return; }
+        if (_card == null) { SelTitle.Text = "No card"; SelSub.Text = ""; StatusText.Text = "Waiting for the camera (Mass Storage) or a card reader…"; UpdateButtons(); return; }
 
-        StatusText.Text = $"Scanning {root}…";
+        SelTitle.Text = "Reading card…";
         var card = _card;
-        var sw = Stopwatch.StartNew();
         List<MediaItem> items;
         try { items = await Task.Run(card.Scan); }
         catch (Exception ex) { StatusText.Text = "Scan failed: " + ex.Message; return; }
         if (card != _card) return;
-        Debug.WriteLine($"scan {items.Count} items in {sw.ElapsedMilliseconds} ms");
 
         _all = items.Select(i => new ItemViewModel(i)).ToList();
+        RebuildDays();
         ApplyFilter();
+    }
+
+    void RebuildDays()
+    {
+        AllCount.Text = _all.Count.ToString();
+        DayList.ItemsSource = _all.GroupBy(v => v.Item.Taken.Date).OrderByDescending(g => g.Key)
+            .Select(g => new DayEntry(g.Key, g.Key.ToString("MMM d, yyyy"), g.Count())).ToList();
+    }
+
+    void Day_Changed(object sender, RoutedEventArgs e)
+    {
+        _day = (sender as FrameworkElement)?.Tag as DateTime?;
+        if (IsLoaded) ApplyFilter();
     }
 
     void Filter_Changed(object sender, RoutedEventArgs e) { if (IsLoaded) ApplyFilter(); }
@@ -121,6 +187,7 @@ public partial class MainWindow : Window
         IEnumerable<ItemViewModel> q = _all;
         if (FilterPhotos.IsChecked == true) q = q.Where(v => v.Item.Kind == MediaKind.Photo);
         else if (FilterVideos.IsChecked == true) q = q.Where(v => v.Item.Kind != MediaKind.Photo);
+        if (_day is { } day) q = q.Where(v => v.Item.Taken.Date == day);
         SetView(q);
         UpdateStatus();
         UpdateButtons();
@@ -140,6 +207,7 @@ public partial class MainWindow : Window
 
     void Gallery_SelectionChanged(object sender, SelectionChangedEventArgs e) { UpdateStatus(); UpdateButtons(); }
     void SelectAll_Click(object sender, RoutedEventArgs e) => Gallery.SelectAll();
+    void SelectNone_Click(object sender, RoutedEventArgs e) => Gallery.UnselectAll();
     void SelectWhere(Func<ItemViewModel, bool> pred)
     {
         Gallery.UnselectAll();
@@ -149,9 +217,17 @@ public partial class MainWindow : Window
     void SelectVideos_Click(object sender, RoutedEventArgs e) => SelectWhere(v => v.Item.Kind != MediaKind.Photo);
     void SelectDay_Click(object sender, RoutedEventArgs e)
     {
-        if (Gallery.SelectedItem is not ItemViewModel vm) return;
+        if (Gallery.SelectedItem is not ItemViewModel) return;
         var days = Selected.Select(s => s.Item.Taken.Date).ToHashSet();
         SelectWhere(v => days.Contains(v.Item.Taken.Date));
+    }
+
+    void More_Click(object sender, RoutedEventArgs e)
+    {
+        MiDeleteAll.IsEnabled = _card != null && !_busy && _all.Count > 0;
+        MoreBtn.ContextMenu.PlacementTarget = MoreBtn;
+        MoreBtn.ContextMenu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
+        MoreBtn.ContextMenu.IsOpen = true;
     }
 
     void UpdateStatus()
@@ -159,10 +235,19 @@ public partial class MainWindow : Window
         if (_card == null) return;
         int photos = _all.Count(v => v.Item.Kind == MediaKind.Photo), videos = _all.Count - photos;
         var sel = Gallery.SelectedItems;
-        long bytes = 0; foreach (ItemViewModel s in sel) bytes += s.Item.TotalBytes;
-        StatusText.Text = $"{_card.Root}   ·   {photos} photos, {videos} videos   ·   " +
-                          (sel.Count > 0 ? $"{sel.Count} selected ({ItemViewModel.FormatSize(bytes)})"
-                                         : "Right-click for actions · double-click to open · E edit · B batch look · Del delete");
+        long bytes = 0; int raw = 0, vids = 0;
+        foreach (ItemViewModel s in sel) { bytes += s.Item.TotalBytes; if (s.Item.HasRaw) raw++; if (s.Item.Kind != MediaKind.Photo) vids++; }
+        if (sel.Count > 0)
+        {
+            SelTitle.Text = $"{sel.Count} selected";
+            SelSub.Text = $"{ItemViewModel.FormatSize(bytes)}" + (raw > 0 ? $" · {raw} with RAW" : "") + (vids > 0 ? $" · {vids} video(s)" : "");
+        }
+        else
+        {
+            SelTitle.Text = _day is { } d ? d.ToString("MMMM d, yyyy") : "All days";
+            SelSub.Text = $"{_view.Count} items";
+        }
+        StatusText.Text = $"{photos} photos · {videos} videos    ·    Right-click for actions · E edit · B batch look · Del delete";
     }
 
     void UpdateButtons()
@@ -173,15 +258,13 @@ public partial class MainWindow : Window
         foreach (ItemViewModel s in Gallery.SelectedItems) if (s.Item.Kind == MediaKind.Photo) { anyPhoto = true; break; }
         DeleteBtn.IsEnabled = hasCard && sel > 0;
         CopyBtn.IsEnabled = hasCard && sel > 0;
-        DeleteAllBtn.IsEnabled = hasCard && _all.Count > 0;
-        EjectBtn.IsEnabled = hasCard;
+        EjectBtn.IsEnabled = hasCard && !_fixedFolder;
         EditBtn.IsEnabled = hasCard && anyPhoto;
         BatchBtn.IsEnabled = hasCard && anyPhoto;
     }
 
     void ShowBanner(string text) { BannerText.Text = text; Banner.Visibility = Visibility.Visible; }
     void CloseBanner_Click(object sender, RoutedEventArgs e) => Banner.Visibility = Visibility.Collapsed;
-
     // ------------------------------------------------------------ mouse / keys / context menu
 
     void Gallery_MouseDoubleClick(object sender, MouseButtonEventArgs e)
@@ -383,7 +466,7 @@ public partial class MainWindow : Window
     {
         _busy = busy;
         Gallery.IsEnabled = !busy;
-        DriveBox.IsEnabled = !busy;
+        CardChip.IsEnabled = !busy;
         UpdateButtons();
     }
 

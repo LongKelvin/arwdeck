@@ -85,11 +85,12 @@ public sealed class ExportOptionsPanel : StackPanel
         size.IsEnabled = Options.Format != ExportFormat.OriginalsOnly;
     }
 
-    TextBlock Label(string t) => new()
+    TextBlock Label(string t)
     {
-        Text = t, FontSize = 12, Margin = new Thickness(0, 4, 0, 3),
-        Foreground = _darkText ? new SolidColorBrush(Color.FromRgb(0x8E, 0x94, 0x9E)) : (Brush)new SolidColorBrush(Color.FromRgb(0x8E, 0x94, 0x9E)),
-    };
+        var tb = new TextBlock { Text = t, FontSize = 12, Margin = new Thickness(0, 6, 0, 4) };
+        tb.SetResourceReference(TextBlock.ForegroundProperty, "MutedBrush");
+        return tb;
+    }
 
     CheckBox Check(string text, bool value, Action<bool> set)
     {

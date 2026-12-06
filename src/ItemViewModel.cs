@@ -22,6 +22,8 @@ public sealed class ItemViewModel : INotifyPropertyChanged
     };
     public Visibility PlayIconVisibility => Item.Kind == MediaKind.Photo ? Visibility.Collapsed : Visibility.Visible;
     public string Info => $"{Item.Taken:yyyy-MM-dd HH:mm} · {FormatSize(Item.TotalBytes)}";
+    public string Time => Item.Taken.ToString("HH:mm");
+    public string Size => $"{Item.Taken:MMM d} · {FormatSize(Item.TotalBytes)}";
 
     ImageSource? _thumb;
     bool _requested;
@@ -63,7 +65,14 @@ public sealed class ItemViewModel : INotifyPropertyChanged
             // Video THMBNL jpgs are small already; for stills use the embedded EXIF/ARW thumbnail.
             int orientation = 1;
             byte[]? bytes = item.Kind == MediaKind.Photo ? EmbeddedJpeg.Thumbnail(src, out orientation) : null;
-            var bmp = bytes != null ? Decode(bytes, 240) : DecodeFile(src, 240);
+            var bmp = bytes != null ? Decode(bytes, 0) : DecodeFile(src, 240);
+            // Sony EXIF thumbnails are 160x120 (4:3) with black bars around a 3:2 picture: crop them off.
+            if (bytes != null && bmp.PixelWidth == 160 && bmp.PixelHeight == 120)
+            {
+                var crop = new CroppedBitmap(bmp, new Int32Rect(0, 7, 160, 106));
+                crop.Freeze();
+                bmp = crop;
+            }
             return Orient(bmp, orientation);
         }
         catch { return null; }

@@ -1,5 +1,7 @@
 # a6400 Media Manager
 
+<img src="brand/png/icon-256.png" width="96" alt="a6400 Media Manager logo: a viewfinder framing a banded sunset">
+
 Desktop app (Windows, .NET 10 WPF) to view and **permanently delete** photos/videos on a Sony a6400 card
 without leaving "?" / unknown / error items in the camera's playback.
 
@@ -41,12 +43,22 @@ shows broken entries.
 | Wi-Fi (Send to Smartphone / Imaging Edge) | read-only | ❌ | The camera only lets you browse and download over Wi-Fi. There is no delete command |
 | Bluetooth | ❌ | ❌ | BLE is only for location info and remote/power pairing. It carries no image data |
 
+## Look and feel ("Safelight")
+
+* A graphite darkroom UI with one accent. **Settings** (gear in the title bar) has three themes: **System** (follows Windows light/dark live), Light and Dark.
+  The accent can be the Windows accent colour or a preset (amber by default). Settings are saved in `%LOCALAPPDATA%\A6400MediaManager\settings.json`.
+* Every window has the same custom title bar: logo, context, theme toggle, settings, and caption buttons with Snap Layouts.
+  It keeps Windows 11 rounded corners and the shadow.
+* Standard controls use WPF's Fluent theme. FluentDialogs (dialogs, progress, toasts) follow the same theme and accent.
+* Brand files (SVG logo, small-size cut, reversed versions, `app.ico`, PNG icons) are in `brand/`.
+
 ## Gallery
 
 * The gallery is virtualized, so only visible tiles exist. Thumbnails load on demand, visible ones first, and are cached in
   `%LOCALAPPDATA%\A6400MediaManager\thumbs`, so reopening a card is instant. The card scan reads each folder once.
 * **Right-click** menu: Open, Edit, Batch look, **Quick export with look ▸ (pick a LUT)**, Copy to PC, Show in Explorer,
   Copy path, Select all / photos / videos / same day, Delete.
+* The sidebar lists **shooting days**; click one to show only that day. The card chip in the title bar switches cards or opens a folder.
 * Keys: `Enter` open, `E` edit, `B` batch look, `Del` delete, `F5` refresh. The **Size** slider sets the tile size.
 
 ## Edit and batch looks

@@ -10,7 +10,7 @@ using A6400MediaManager.Core;
 namespace A6400MediaManager;
 
 /// <summary>Per-photo editor. Independent top-level window (own taskbar button), several can be open.</summary>
-public partial class EditorWindow : Window
+public partial class EditorWindow : Theming.ChromeWindow
 {
     public sealed class StripEntry : INotifyPropertyChanged
     {
@@ -57,13 +57,15 @@ public partial class EditorWindow : Window
         Loaded += (_, _) => Strip.SelectedItem = _strip.FirstOrDefault(e => e.Vm == start) ?? _strip.FirstOrDefault();
         Closed += (_, _) => _loadCts?.Cancel();
         ExportAllBtn.Content = $"Export all {_strip.Count} photos…";
-        SyncBtn.IsEnabled = _strip.Count > 1;
-        ExportAllBtn.IsEnabled = _strip.Count > 1;
+        if (_strip.Count == 1 && !batch)
+        {
+            ExportAllBtn.Content = "Export photo…";
+            ExportOneBtn.Visibility = SyncBtn.Visibility = Visibility.Collapsed;
+        }
         if (batch)
         {
             SyncBtn.Visibility = RotateLeftBtn.Visibility = RotateRightBtn.Visibility = Visibility.Collapsed;
             ExportOneBtn.Visibility = Visibility.Collapsed;
-            ExportAllBtn.Style = (Style)FindResource("Primary");
             ExportAllBtn.Content = $"Apply to {_strip.Count} photos and export…";
         }
     }
@@ -75,9 +77,11 @@ public partial class EditorWindow : Window
         if (Strip.SelectedItem is not StripEntry entry) return;
         _current = entry;
         Strip.ScrollIntoView(entry);
-        Title = _batch
-            ? $"Batch look — {_strip.Count} photos (previewing {entry.Vm.Name}, {_strip.IndexOf(entry) + 1}/{_strip.Count})"
-            : $"Edit — {entry.Vm.Name}  ({_strip.IndexOf(entry) + 1}/{_strip.Count})";
+        Title = _batch ? $"Batch look — {_strip.Count} photos" : $"Edit — {entry.Vm.Name}";
+        Bar.Title = _batch ? "Batch look" : "Edit";
+        Bar.Subtitle = _batch
+            ? $"{_strip.Count} photos · previewing {entry.Vm.Name} ({_strip.IndexOf(entry) + 1} of {_strip.Count})"
+            : $"{entry.Vm.Name} · {_strip.IndexOf(entry) + 1} of {_strip.Count}";
         _adjust.Bind(entry.Settings, entry.Vm.Item.HasRaw, entry.Vm.Item.HasJpeg);
         await LoadBaseAsync();
     }
@@ -182,6 +186,9 @@ public partial class EditorWindow : Window
         foreach (var o in others) { o.Settings.CopyLookFrom(S); o.Touch(); }
         App.Toasts.ShowSuccess($"Look copied to {others.Count} photos.", "Synced");
     }
+
+    void Prev_Click(object sender, RoutedEventArgs e) => Strip.SelectedIndex = Math.Max(0, Strip.SelectedIndex - 1);
+    void Next_Click(object sender, RoutedEventArgs e) => Strip.SelectedIndex = Math.Min(_strip.Count - 1, Strip.SelectedIndex + 1);
 
     void Compare_Down(object sender, MouseButtonEventArgs e) => ShowOriginal(true);
     void Compare_Up(object sender, MouseEventArgs e) => ShowOriginal(false);
