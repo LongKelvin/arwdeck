@@ -242,7 +242,7 @@ public sealed class AdjustPanel : StackPanel
 
     sealed class SourceNameConverter : IValueConverter
     {
-        public object Convert(object value, Type t, object p, System.Globalization.CultureInfo c) => value is SourceMode m ? ImageIO.Describe(m) : "";
+        public object Convert(object value, Type t, object p, System.Globalization.CultureInfo c) => value is SourceMode m ? SourceModes.Describe(m) : "";
         public object ConvertBack(object value, Type t, object p, System.Globalization.CultureInfo c) => throw new NotSupportedException();
     }
 

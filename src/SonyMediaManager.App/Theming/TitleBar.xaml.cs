@@ -72,8 +72,8 @@ public partial class TitleBar : UserControl
 
     void Theme_Click(object sender, RoutedEventArgs e)
     {
-        AppSettings.Current.Theme = ThemeService.IsDark ? AppTheme.Light : AppTheme.Dark;
-        AppSettings.Current.Save();
+        JsonSettingsStore.Instance.Current.Theme = ThemeService.IsDark ? AppTheme.Light : AppTheme.Dark;
+        JsonSettingsStore.Instance.Save();
         ThemeService.Apply();
     }
 

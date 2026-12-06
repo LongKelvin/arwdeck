@@ -8,7 +8,6 @@ using FluentDialogs.Models;
 
 namespace SonyMediaManager;
 
-public sealed record ExportJob(MediaItem Item, EditSettings Settings, CubeLut? Lut);
 
 /// <summary>
 /// Runs exports with a Fluent progress dialog. Several photos at a time: decode, colour and JPEG encode are
@@ -45,7 +44,7 @@ public static class BatchRunner
                     Parallel.ForEach(Partitioner.Create(jobs, EnumerablePartitionerOptions.NoBuffering),
                                      new ParallelOptions { MaxDegreeOfParallelism = degree, CancellationToken = ct }, job =>
                     {
-                        var raw = ImageIO.IsRaw(ImageIO.Effective(job.Item, job.Settings.Source));
+                        var raw = SourceModes.IsRaw(SourceModes.Effective(job.Item, job.Settings.Source));
                         progress.SetDetail(job.Item.DisplayName + (raw && options.Format != ExportFormat.OriginalsOnly ? " (developing RAW…)" : ""));
                         try
                         {
@@ -87,7 +86,7 @@ public static class BatchRunner
         long freeMb = GC.GetGCMemoryInfo().TotalAvailableMemoryBytes / (1024 * 1024);
         int byRam = (int)Math.Max(1, (freeMb - 1500) / 400);           // leave room for Windows and the app itself
         int byCpu = Math.Max(2, Environment.ProcessorCount / 4);       // each photo already uses all cores in bursts
-        int raws = jobs.Count(j => ImageIO.IsRaw(ImageIO.Effective(j.Item, j.Settings.Source)));
+        int raws = jobs.Count(j => SourceModes.IsRaw(SourceModes.Effective(j.Item, j.Settings.Source)));
         int cap = raws > jobs.Count / 2 ? ImageIO.RawSlots + 1 : 4;    // RAW: one more than the develop slots keeps the GPU fed; JPG: 4 (6 is only ~20% faster for +1 GB)
         return Math.Clamp(Math.Min(byRam, Math.Min(byCpu, cap)), 1, Math.Max(1, jobs.Count));
     }

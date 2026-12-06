@@ -92,14 +92,14 @@ public partial class EditorWindow : Theming.ChromeWindow
         if (_current == null) return;
         var entry = Current;
         var s = S.Clone();
-        var mode = ImageIO.Effective(entry.Vm.Item, s.Source);
+        var mode = SourceModes.Effective(entry.Vm.Item, s.Source);
         var key = $"{entry.Vm.Item.Key}|{s.Rotation}|{mode}";
         if (key == _baseKey && _base != null) { RequestRender(); return; }
 
         _loadCts?.Cancel();
         var cts = _loadCts = new CancellationTokenSource();
         bool newPhoto = _baseKey.Split('|')[0] != entry.Vm.Item.Key;
-        SetBusy(ImageIO.IsRaw(mode) && ImageIO.Bionz != null ? "Developing RAW…" : "Loading…");
+        SetBusy(SourceModes.IsRaw(mode) && ImageIO.Bionz != null ? "Developing RAW…" : "Loading…");
         if (newPhoto) Preview.Source = entry.Vm.Thumbnail;
         try
         {
@@ -111,7 +111,7 @@ public partial class EditorWindow : Theming.ChromeWindow
             _wb = new WriteableBitmap(img.Width, img.Height, 96, 96, PixelFormats.Bgra32, null);
             InfoText.Text = $"{entry.Vm.Name} · {mode switch { SourceMode.RawMatched => "RAW (matched)", SourceMode.RawStock => "RAW (stock)", _ => "JPG" }} · preview {img.Width}×{img.Height}";
             SetBusy(null);
-            if (newPhoto || ImageIO.IsRaw(mode)) _adjust.SetPreviewBase(img);
+            if (newPhoto || SourceModes.IsRaw(mode)) _adjust.SetPreviewBase(img);
             RequestRender();
         }
         catch (OperationCanceledException) { }

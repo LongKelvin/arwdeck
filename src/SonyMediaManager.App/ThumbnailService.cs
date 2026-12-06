@@ -82,9 +82,9 @@ public static class ThumbnailService
             $"{src}|{vm.Item.TotalBytes}|{vm.Item.Taken.Ticks}|v2")));
         var cached = Path.Combine(CacheDir, key + ".jpg");
         if (File.Exists(cached))
-            return ItemViewModel.Decode(File.ReadAllBytes(cached), 0);
+            return WpfBitmaps.Decode(File.ReadAllBytes(cached), 0);
 
-        var bmp = ItemViewModel.LoadThumbnail(vm.Item);
+        var bmp = WpfBitmaps.LoadThumbnail(vm.Item);
         if (bmp is BitmapSource bs)
         {
             try

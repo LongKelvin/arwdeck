@@ -50,7 +50,7 @@ public partial class PreviewWindow : Theming.ChromeWindow
         Title = $"{item.DisplayName} — {_index + 1}/{_items.Count}";
         Bar.Title = item.DisplayName;
         Bar.Subtitle = $"{_index + 1} of {_items.Count}";
-        Caption.Text = $"{item.Badge} · {item.Taken:yyyy-MM-dd HH:mm:ss} · {ItemViewModel.FormatSize(item.TotalBytes)} · " +
+        Caption.Text = $"{item.Badge} · {item.Taken:yyyy-MM-dd HH:mm:ss} · {ByteSize.Format(item.TotalBytes)} · " +
                        string.Join(", ", item.Files.Select(Path.GetFileName));
 
         if (item.Kind == MediaKind.Photo)
@@ -80,13 +80,13 @@ public partial class PreviewWindow : Theming.ChromeWindow
             if (jpg != null)
             {
                 EmbeddedJpeg.Thumbnail(jpg, out var orientation); // only reads the EXIF header
-                return ItemViewModel.Orient(ItemViewModel.DecodeFile(jpg, 2560), orientation);
+                return WpfBitmaps.Orient(WpfBitmaps.DecodeFile(jpg, 2560), orientation);
             }
             var raw = item.Files.FirstOrDefault(f => f.EndsWith(".ARW", StringComparison.OrdinalIgnoreCase));
             if (raw != null)
             {
                 var bytes = EmbeddedJpeg.LargestPreview(raw, out var orientation);
-                if (bytes != null) return ItemViewModel.Orient(ItemViewModel.Decode(bytes, 2560), orientation);
+                if (bytes != null) return WpfBitmaps.Orient(WpfBitmaps.Decode(bytes, 2560), orientation);
             }
         }
         catch { }

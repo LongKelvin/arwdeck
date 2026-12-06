@@ -50,7 +50,7 @@ public partial class MainWindow : ChromeWindow
         Bar.LeftContent = CardChip;
         Bar.CenterContent = FilterHost;
         Gallery.ItemsSource = _view;
-        ZoomSlider.Value = AppSettings.Current.TileSize;
+        ZoomSlider.Value = JsonSettingsStore.Instance.Current.TileSize;
         _driveTimer.Tick += (_, _) => { if (!_busy && !_fixedFolder) RefreshDrives(); };
         Loaded += (_, _) =>
         {
@@ -63,13 +63,13 @@ public partial class MainWindow : ChromeWindow
         PreviewKeyDown += (_, e) => { if (e.Key == Key.F5) Refresh_Click(this, e); };
         _ = LutLibrary.GetAsync().ContinueWith(_ => Dispatcher.BeginInvoke(BuildQuickLookMenu));
         LutLibrary.Changed += () => Dispatcher.BeginInvoke(BuildQuickLookMenu);
-        Closing += (_, _) => AppSettings.Current.Save();
+        Closing += (_, _) => JsonSettingsStore.Instance.Save();
         UpdateButtons();
     }
 
     void Zoom_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
-        AppSettings.Current.TileSize = Math.Round(e.NewValue);
+        JsonSettingsStore.Instance.Current.TileSize = Math.Round(e.NewValue);
         LayoutTiles();
     }
 
@@ -111,7 +111,7 @@ public partial class MainWindow : ChromeWindow
         foreach (var d in _drives)
         {
             string label;
-            try { label = $"{d.Name.TrimEnd('\\')}  {d.VolumeLabel}  ·  {ItemViewModel.FormatSize(d.AvailableFreeSpace)} free"; }
+            try { label = $"{d.Name.TrimEnd('\\')}  {d.VolumeLabel}  ·  {ByteSize.Format(d.AvailableFreeSpace)} free"; }
             catch { label = d.Name; }
             var mi = new MenuItem { Header = label, IsCheckable = true, IsChecked = d.RootDirectory.FullName == _root };
             var root = d.RootDirectory.FullName;
@@ -158,9 +158,9 @@ public partial class MainWindow : ChromeWindow
         {
             var d = new DriveInfo(Path.GetPathRoot(_root)!);
             var mode = d.DriveType == DriveType.Removable ? "Mass Storage" : "Folder";
-            CardText.Text = _fixedFolder && _root.Length > 3 ? _root : $"{d.Name.TrimEnd('\\')}  ·  {mode}  ·  {ItemViewModel.FormatSize(d.AvailableFreeSpace)} free";
+            CardText.Text = _fixedFolder && _root.Length > 3 ? _root : $"{d.Name.TrimEnd('\\')}  ·  {mode}  ·  {ByteSize.Format(d.AvailableFreeSpace)} free";
             long used = d.TotalSize - d.AvailableFreeSpace;
-            CardUsageText.Text = $"{ItemViewModel.FormatSize(used)} / {ItemViewModel.FormatSize(d.TotalSize)}";
+            CardUsageText.Text = $"{ByteSize.Format(used)} / {ByteSize.Format(d.TotalSize)}";
             CardUsageBar.Width = 182.0 * used / Math.Max(1, d.TotalSize);
         }
         catch { CardText.Text = _root; }
@@ -277,7 +277,7 @@ public partial class MainWindow : ChromeWindow
         if (sel.Count > 0)
         {
             SelTitle.Text = $"{sel.Count} selected";
-            SelSub.Text = $"{ItemViewModel.FormatSize(bytes)}" + (raw > 0 ? $" · {raw} with RAW" : "") + (vids > 0 ? $" · {vids} video(s)" : "");
+            SelSub.Text = $"{ByteSize.Format(bytes)}" + (raw > 0 ? $" · {raw} with RAW" : "") + (vids > 0 ? $" · {vids} video(s)" : "");
         }
         else
         {
@@ -434,7 +434,7 @@ public partial class MainWindow : ChromeWindow
             return;
         }
         var files = targets.Sum(t => t.Item.Files.Count);
-        var msg = $"{targets.Count} item(s), {files} file(s), {ItemViewModel.FormatSize(targets.Sum(t => t.Item.TotalBytes))}.\n" +
+        var msg = $"{targets.Count} item(s), {files} file(s), {ByteSize.Format(targets.Sum(t => t.Item.TotalBytes))}.\n" +
                   (_card.IsCameraCard ? "This can't be undone. Memory cards have no Recycle Bin."
                                       : "The files go to the Recycle Bin (deleted permanently if this drive has none).") +
                   (avchd > 0 ? $"\n\n{avchd} AVCHD clip(s) will be skipped. Delete those in the camera." : "");
@@ -446,7 +446,7 @@ public partial class MainWindow : ChromeWindow
     {
         if (_card == null) return;
         var targets = _all.Where(v => v.Item.CanDelete).ToList();
-        var msg = $"{targets.Count} photos and videos, {ItemViewModel.FormatSize(targets.Sum(t => t.Item.TotalBytes))}, " +
+        var msg = $"{targets.Count} photos and videos, {ByteSize.Format(targets.Sum(t => t.Item.TotalBytes))}, " +
                   (_card.IsCameraCard
                       ? $"on {_card.Root}.\nThe camera's photo and movie databases are reset too, so playback will be clean.\n\nThis can't be undone."
                       : $"in {_card.Root}.\nOnly the photos and videos shown here are removed (to the Recycle Bin where available).");
@@ -544,7 +544,7 @@ public partial class MainWindow : ChromeWindow
                     if (File.Exists(target) && new FileInfo(target).Length == new FileInfo(f).Length) skipped++;
                     else
                     {
-                        target = Exporter.UniquePath(target);
+                        target = ExportNaming.UniquePath(target);
                         File.Copy(f, target);
                         File.SetLastWriteTime(target, File.GetLastWriteTime(f));
                         copied++;

@@ -22,8 +22,10 @@ public sealed class MediaItem
     /// <summary>Size of all files, captured once during the scan (no disk access afterwards).</summary>
     public long TotalBytes { get; set; }
 
-    public bool HasRaw => Files.Any(f => f.EndsWith(".ARW", StringComparison.OrdinalIgnoreCase));
-    public bool HasJpeg => Files.Any(f => IsJpeg(f));
+    public string? RawFile => Files.FirstOrDefault(f => f.EndsWith(".ARW", StringComparison.OrdinalIgnoreCase));
+    public string? JpegFile => Files.FirstOrDefault(IsJpeg);
+    public bool HasRaw => RawFile != null;
+    public bool HasJpeg => JpegFile != null;
     public bool CanDelete => Kind != MediaKind.AvchdVideo;
 
     public string Badge => Kind switch
@@ -33,7 +35,7 @@ public sealed class MediaItem
         _ => HasRaw && HasJpeg ? "RAW+JPG" : HasRaw ? "RAW" : "JPG",
     };
 
-    internal static bool IsJpeg(string f) =>
+    public static bool IsJpeg(string f) =>
         f.EndsWith(".JPG", StringComparison.OrdinalIgnoreCase) || f.EndsWith(".JPEG", StringComparison.OrdinalIgnoreCase);
 }
 

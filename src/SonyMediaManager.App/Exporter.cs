@@ -5,34 +5,6 @@ using ImageMagick.Formats;
 
 namespace SonyMediaManager;
 
-public enum ExportFormat { Jpeg, Tiff, Png, OriginalsOnly }
-
-public sealed class ExportOptions
-{
-    public ExportFormat Format { get; set; } = ExportFormat.Jpeg;
-    public int JpegQuality { get; set; } = 95;
-    /// <summary>4:4:4 = full colour resolution (camera itself uses 4:2:2, typical apps 4:2:0).</summary>
-    public bool FullChroma { get; set; } = true;
-    /// <summary>0 = original size.</summary>
-    public int LongSide { get; set; }
-    public bool CopyOriginalRaw { get; set; }
-    public bool CopyOriginalJpeg { get; set; }
-    public string Folder { get; set; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "a6400");
-
-    public ExportOptions Clone() => (ExportOptions)MemberwiseClone();
-
-    [System.Text.Json.Serialization.JsonIgnore]
-    public string Extension => Format switch { ExportFormat.Tiff => ".tif", ExportFormat.Png => ".png", _ => ".jpg" };
-
-    /// <summary>Last used options (saved in settings.json), shared by the editor, batch looks and Quick export.</summary>
-    [System.Text.Json.Serialization.JsonIgnore]
-    public static ExportOptions Last
-    {
-        get => Theming.AppSettings.Current.Export;
-        set { Theming.AppSettings.Current.Export = value; Theming.AppSettings.Current.Save(); }
-    }
-}
-
 public static class Exporter
 {
     /// <summary>Renders and writes one photo. Returns the files written.</summary>
@@ -46,17 +18,16 @@ public static class Exporter
             var img = ImageIO.Load(item, s, 0, ct);
             ct.ThrowIfCancellationRequested();
             ColorEngine.Apply(img.Pixels, img.Width, img.Height, img.Stride, s, lut);
-            var suffix = lut != null ? "_" + Slug(lut.Name) : s.IsDefault ? "" : "_edit";
-            var path = UniquePath(Path.Combine(o.Folder, item.DisplayName + suffix + o.Extension));
-            try { Write(img, path, o, ImageIO.JpegFile(item)); }
+            var path = ExportNaming.UniquePath(Path.Combine(o.Folder, ExportNaming.EditedName(item, s, lut, o)));
+            try { Write(img, path, o, item.JpegFile); }
             finally { PixelPool.Return(img.Pixels); } // Magick copied it; the next photo reuses the buffer
             written.Add(path);
         }
 
         if (o.CopyOriginalRaw || o.Format == ExportFormat.OriginalsOnly)
-            if (ImageIO.RawFile(item) is { } raw) written.Add(CopyOriginal(raw, o.Folder));
-        if (o.CopyOriginalJpeg || (o.Format == ExportFormat.OriginalsOnly && ImageIO.RawFile(item) == null))
-            if (ImageIO.JpegFile(item) is { } jpg) written.Add(CopyOriginal(jpg, o.Folder));
+            if (item.RawFile is { } raw) written.Add(CopyOriginal(raw, o.Folder));
+        if (o.CopyOriginalJpeg || (o.Format == ExportFormat.OriginalsOnly && item.RawFile == null))
+            if (item.JpegFile is { } jpg) written.Add(CopyOriginal(jpg, o.Folder));
         return written;
     }
 
@@ -64,7 +35,7 @@ public static class Exporter
     {
         var dest = Path.Combine(folder, Path.GetFileName(src));
         if (File.Exists(dest) && new FileInfo(dest).Length == new FileInfo(src).Length) return dest; // already there
-        dest = UniquePath(dest);
+        dest = ExportNaming.UniquePath(dest);
         File.Copy(src, dest);
         File.SetLastWriteTime(dest, File.GetLastWriteTime(src));
         return dest;
@@ -160,18 +131,5 @@ public static class Exporter
                   "xmlns:exifEX=\"http://cipa.jp/exif/1.0/\" xmlns:xmp=\"http://ns.adobe.com/xap/1.0/\" " + string.Join(" ", attrs) + ">" +
                   isoXml + "</rdf:Description></rdf:RDF></x:xmpmeta><?xpacket end=\"w\"?>";
         image.SetProfile(new XmpProfile(System.Text.Encoding.UTF8.GetBytes(xmp)));
-    }
-
-    public static string Slug(string s) => string.Concat(s.ToLowerInvariant().Select(c => char.IsLetterOrDigit(c) ? c : '-')).Trim('-');
-
-    public static string UniquePath(string path)
-    {
-        if (!File.Exists(path)) return path;
-        var dir = Path.GetDirectoryName(path)!; var name = Path.GetFileNameWithoutExtension(path); var ext = Path.GetExtension(path);
-        for (int i = 2; ; i++)
-        {
-            var p = Path.Combine(dir, $"{name}-{i}{ext}");
-            if (!File.Exists(p)) return p;
-        }
     }
 }

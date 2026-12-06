@@ -18,7 +18,7 @@ public partial class SettingsWindow : ChromeWindow
         _open = new SettingsWindow();
         if (about) _open.Loaded += (_, _) => _open?.AboutSection.BringIntoView();
         if (owner != null && owner.IsVisible) _open.Owner = owner;
-        _open.Closed += (_, _) => { _open = null; AppSettings.Current.Save(); };
+        _open.Closed += (_, _) => { _open = null; JsonSettingsStore.Instance.Save(); };
         _open.Show();
     }
 
@@ -28,7 +28,7 @@ public partial class SettingsWindow : ChromeWindow
     {
         InitializeComponent();
         VersionText.Text = VersionString;
-        var s = AppSettings.Current;
+        var s = JsonSettingsStore.Instance.Current;
 
         foreach (var (mode, label, note, a, b) in new[]
         {
@@ -55,7 +55,7 @@ public partial class SettingsWindow : ChromeWindow
             var card = new RadioButton { GroupName = "theme", Content = stack, Margin = new Thickness(0, 0, 12, 0), IsChecked = s.Theme == mode, Style = CardStyle() };
             AutomationName(card, label + " theme");
             var m = mode;
-            card.Checked += (_, _) => { if (_loading) return; s.Theme = m; s.Save(); ThemeService.Apply(); };
+            card.Checked += (_, _) => { if (_loading) return; s.Theme = m; JsonSettingsStore.Instance.Save(); ThemeService.Apply(); };
             ThemeCards.Children.Add(card);
         }
 
@@ -75,7 +75,7 @@ public partial class SettingsWindow : ChromeWindow
                 if (_loading) return;
                 s.Accent = h; s.UseWindowsAccent = false;
                 _loading = true; UseWindowsAccent.IsChecked = false; _loading = false;
-                s.Save(); ThemeService.Apply();
+                JsonSettingsStore.Instance.Save(); ThemeService.Apply();
             };
             Swatches.Children.Add(swatch);
         }
@@ -88,10 +88,10 @@ public partial class SettingsWindow : ChromeWindow
     void Accent_Changed(object sender, RoutedEventArgs e)
     {
         if (_loading) return;
-        var s = AppSettings.Current;
+        var s = JsonSettingsStore.Instance.Current;
         s.UseWindowsAccent = UseWindowsAccent.IsChecked == true;
         if (s.UseWindowsAccent) foreach (RadioButton r in Swatches.Children) r.IsChecked = false;
-        s.Save();
+        JsonSettingsStore.Instance.Save();
         ThemeService.Apply();
     }
 
@@ -104,7 +104,7 @@ public partial class SettingsWindow : ChromeWindow
                 foreach (var f in new DirectoryInfo(ThumbnailService.CacheDir).EnumerateFiles()) { bytes += f.Length; files++; }
         }
         catch { }
-        CacheText.Text = $"{ItemViewModel.FormatSize(bytes)} in {files} thumbnails. Clearing only means they are rebuilt next time.";
+        CacheText.Text = $"{ByteSize.Format(bytes)} in {files} thumbnails. Clearing only means they are rebuilt next time.";
     }
 
     void ClearCache_Click(object sender, RoutedEventArgs e)

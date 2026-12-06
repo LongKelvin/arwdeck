@@ -19,7 +19,7 @@ namespace SonyMediaManager.Theming;
 /// </summary>
 public static class ThemeService
 {
-    public const string DefaultAccent = "#C8843A"; // darkroom safelight amber (OC filter), muted
+    public const string DefaultAccent = AppSettings.DefaultAccent; // darkroom safelight amber (OC filter), muted
 
     /// <summary>Named after photographic processes; all muted so they sit next to photos.</summary>
     public static readonly (string Name, string Hex)[] Presets =
@@ -55,7 +55,7 @@ public static class ThemeService
 
     public static void Initialize()
     {
-        var s = AppSettings.Current;
+        var s = JsonSettingsStore.Instance.Current;
         if (LegacyAccents.TryGetValue(s.Accent, out var mapped)) s.Accent = mapped;
         SystemEvents.UserPreferenceChanged += (_, e) =>
         {
@@ -65,10 +65,10 @@ public static class ThemeService
         Apply();
     }
 
-    /// <summary>Re-reads <see cref="AppSettings.Current"/> and Windows, and restyles everything.</summary>
+    /// <summary>Re-reads the saved settings and Windows, and restyles everything.</summary>
     public static void Apply()
     {
-        var s = AppSettings.Current;
+        var s = JsonSettingsStore.Instance.Current;
         IsDark = s.Theme switch { AppTheme.Light => false, AppTheme.Dark => true, _ => !WindowsUsesLightTheme() };
         var t = IsDark ? DarkTokens : LightTokens;
         var bg = Parse(t["Bg"]);
