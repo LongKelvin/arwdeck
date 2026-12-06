@@ -8,5 +8,6 @@ public static class UiServiceCollectionExtensions
     public static IServiceCollection AddUiServices(this IServiceCollection services) => services
         .AddSingleton<IDialogService, DialogService>()
         .AddSingleton<IShellService, ShellService>()
-        .AddSingleton<IWindowService, WindowService>();
+        .AddSingleton<IWindowService, WindowService>()
+        .AddTransient<SettingsViewModel>();
 }

@@ -137,7 +137,7 @@ public partial class MainWindow : ChromeWindow
         CardMenu.IsOpen = true;
     }
 
-    void About_Click(object sender, RoutedEventArgs e) => SettingsWindow.ShowSingle(this, about: true);
+    void About_Click(object sender, RoutedEventArgs e) => App.Get<IWindowService>().ShowSettings(about: true);
 
     void Refresh_Click(object sender, RoutedEventArgs e)
     {

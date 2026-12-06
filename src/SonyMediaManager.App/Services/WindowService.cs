@@ -1,3 +1,5 @@
+using Microsoft.Extensions.DependencyInjection;
+
 namespace SonyMediaManager.Services;
 
 /// <summary>Opens the app's secondary windows, so view models don't create views.</summary>
@@ -10,9 +12,25 @@ public interface IWindowService
     void ShowEditor(IReadOnlyList<ItemViewModel> photos, ItemViewModel? start, bool batch);
 }
 
-public sealed class WindowService : IWindowService
+public sealed class WindowService(IServiceProvider services) : IWindowService
 {
-    public void ShowSettings(bool about = false) => SettingsWindow.ShowSingle(DialogService.Owner, about);
+    SettingsWindow? _settings;
+
+    /// <summary>One settings window at a time; brings it forward if already open.</summary>
+    public void ShowSettings(bool about = false)
+    {
+        if (_settings != null)
+        {
+            _settings.Activate();
+            if (about) _settings.ShowAbout();
+            return;
+        }
+        var win = _settings = new SettingsWindow(services.GetRequiredService<SettingsViewModel>());
+        if (about) win.Loaded += (_, _) => win.ShowAbout();
+        if (DialogService.Owner is { IsVisible: true } owner) win.Owner = owner;
+        win.Closed += (_, _) => _settings = null;
+        win.Show();
+    }
 
     public ItemViewModel? ShowPreview(IReadOnlyList<ItemViewModel> items, int index)
     {
