@@ -1,4 +1,4 @@
-# ARW DECK
+# Arw Deck
 
 <img src="brand/png/icon-256.png" width="96" alt="ARW DECK logo: a viewfinder framing a banded sunset">
 
