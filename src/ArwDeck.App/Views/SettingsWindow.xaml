@@ -1,0 +1,145 @@
+<t:ChromeWindow x:Class="ArwDeck.Views.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:t="clr-namespace:ArwDeck.Theming"
+        xmlns:vm="clr-namespace:ArwDeck.ViewModels"
+        xmlns:v="clr-namespace:ArwDeck.Views"
+        mc:Ignorable="d" d:DataContext="{d:DesignInstance vm:SettingsViewModel}"
+        Title="Settings" Width="720" Height="820" MinWidth="560" MinHeight="520" WindowStartupLocation="CenterOwner">
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/ArwDeck;component/Themes/Theme.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+
+            <!-- Theme card: rounded raised surface, accent border when chosen -->
+            <Style x:Key="ThemeCard" TargetType="RadioButton">
+                <Setter Property="Cursor" Value="Hand"/>
+                <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+                <Setter Property="Margin" Value="0,0,12,0"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="RadioButton">
+                            <Border x:Name="b" CornerRadius="12" BorderThickness="2" Padding="10" Background="{DynamicResource RaisedBrush}" BorderBrush="Transparent">
+                                <ContentPresenter/>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="{DynamicResource HoverBrush}"/></Trigger>
+                                <Trigger Property="IsChecked" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/></Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <!-- Accent swatch: colour dot with a ring when chosen -->
+            <Style x:Key="Swatch" TargetType="RadioButton">
+                <Setter Property="Width" Value="40"/>
+                <Setter Property="Height" Value="40"/>
+                <Setter Property="Margin" Value="0,0,10,0"/>
+                <Setter Property="Cursor" Value="Hand"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="RadioButton">
+                            <Grid Background="Transparent">
+                                <Ellipse x:Name="ring" StrokeThickness="3" Stroke="Transparent"/>
+                                <Ellipse Fill="{Binding Brush}" Margin="5"/>
+                            </Grid>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsChecked" Value="True"><Setter TargetName="ring" Property="Stroke" Value="{DynamicResource TextBrush}"/></Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+        </ResourceDictionary>
+    </Window.Resources>
+
+    <DockPanel>
+        <t:TitleBar DockPanel.Dock="Top" Title="Settings" ShowMinMax="False" ShowAppButtons="False"/>
+        <Border DockPanel.Dock="Bottom" Background="{DynamicResource ChromeBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0" Padding="32,14">
+            <Button Content="Done" Style="{StaticResource Primary}" HorizontalAlignment="Right" Padding="22,0" IsDefault="True" Click="Done_Click"/>
+        </Border>
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="32,28,32,28">
+                <TextBlock Text="Appearance" FontSize="20" FontWeight="SemiBold"/>
+                <TextBlock Text="Applies to every window, the title bars and all dialogs." Foreground="{DynamicResource MutedBrush}" Margin="0,6,0,14"/>
+                <ItemsControl ItemsSource="{Binding Themes}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><UniformGrid Columns="3"/></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="vm:ThemeOptionViewModel">
+                            <RadioButton GroupName="theme" Style="{StaticResource ThemeCard}" IsChecked="{Binding IsSelected}"
+                                         AutomationProperties.Name="{Binding Label, StringFormat={}{0} theme}">
+                                <StackPanel>
+                                    <Border BorderThickness="1" CornerRadius="9" BorderBrush="{DynamicResource LineBrush}">
+                                        <Grid Height="78">
+                                            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+                                            <Border Background="{Binding Left}" CornerRadius="8,0,0,8"/>
+                                            <Border Grid.Column="1" Background="{Binding Right}" CornerRadius="0,8,8,0"/>
+                                        </Grid>
+                                    </Border>
+                                    <TextBlock Text="{Binding Label}" FontWeight="SemiBold" Margin="2,10,0,2"/>
+                                    <TextBlock Text="{Binding Note}" FontSize="12" Margin="2,0,0,0" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+                                </StackPanel>
+                            </RadioButton>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <TextBlock Text="Accent colour" FontSize="15" FontWeight="SemiBold" Margin="0,28,0,10"/>
+                <CheckBox Content="Use my Windows accent colour" IsChecked="{Binding UseWindowsAccent}"/>
+                <ItemsControl ItemsSource="{Binding Accents}" Margin="0,12,0,0">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="vm:AccentOptionViewModel">
+                            <RadioButton GroupName="accent" Style="{StaticResource Swatch}" IsChecked="{Binding IsSelected}"
+                                         ToolTip="{Binding Name}" AutomationProperties.Name="{Binding Name}"/>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <TextBlock Text="Export defaults" FontSize="15" FontWeight="SemiBold" Margin="0,28,0,6"/>
+                <TextBlock Text="Used by Quick export, the editor and batch looks." Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,8"/>
+                <v:ExportOptionsView DataContext="{Binding Export}"/>
+
+                <TextBlock Text="Thumbnail cache" FontSize="15" FontWeight="SemiBold" Margin="0,28,0,8"/>
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="Clear cache" Command="{Binding ClearCacheCommand}"/>
+                    <TextBlock Text="{Binding CacheText}" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,12,0"/>
+                </DockPanel>
+
+                <!-- About -->
+                <Border x:Name="AboutSection" Margin="0,36,0,0" Padding="18" CornerRadius="10" Background="{DynamicResource RaisedBrush}"
+                        BorderBrush="{DynamicResource LineBrush}" BorderThickness="1">
+                    <DockPanel>
+                        <Image DockPanel.Dock="Left" Source="{StaticResource LogoMark}" Width="56" Height="56" Margin="0,0,16,0" VerticalAlignment="Top"
+                               RenderOptions.BitmapScalingMode="HighQuality"/>
+                        <StackPanel>
+                            <TextBlock Text="ARW DECK" FontSize="16" FontWeight="SemiBold"/>
+                            <TextBlock Text="{Binding VersionText}" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0" Typography.NumeralAlignment="Tabular"/>
+                            <TextBlock Text="A personal project by Kelvin (Long Kelvin), made for and used with my own Sony a6400." TextWrapping="Wrap" Margin="0,10,0,12"/>
+                            <StackPanel Orientation="Horizontal">
+                                <Button Content="GitHub" Style="{StaticResource Tool}" Tag="&#xE8A7;" Height="32" BorderThickness="1"
+                                        BorderBrush="{DynamicResource LineBrush}" Command="{Binding OpenGitHubCommand}" ToolTip="https://github.com/LongKelvin"/>
+                            </StackPanel>
+                            <!-- Required by CC BY-SA 4.0 for the film emulation looks (see luts\SOURCES.md) -->
+                            <TextBlock FontSize="11.5" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,14,0,0" LineHeight="17">
+                                Film emulation looks by
+                                <Hyperlink Command="{Binding OpenUrlCommand}" CommandParameter="https://blog.patdavid.net/2013/08/film-emulation-presets-in-gmic-gimp.html">Pat David</Hyperlink>,
+                                via the <Hyperlink Command="{Binding OpenUrlCommand}" CommandParameter="https://github.com/cyangraphics/clut">HaldCLUT Presets collection</Hyperlink>,
+                                licensed <Hyperlink Command="{Binding OpenUrlCommand}" CommandParameter="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</Hyperlink>;
+                                converted to .cube and resampled to 33×33×33. Film stock names only describe the look; no affiliation with or endorsement by their trademark owners.
+                            </TextBlock>
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</t:ChromeWindow>

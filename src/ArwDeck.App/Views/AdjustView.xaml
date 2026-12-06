@@ -1,0 +1,138 @@
+<UserControl x:Class="ArwDeck.Views.AdjustView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:ArwDeck.ViewModels"
+             xmlns:th="clr-namespace:ArwDeck.Themes"
+             mc:Ignorable="d" d:DataContext="{d:DesignInstance vm:AdjustViewModel}">
+    <!-- Window styles (Segment, Ghost…) come from the host window's Theme.xaml: DynamicResource, not StaticResource. -->
+    <UserControl.Resources>
+        <!-- 24x24 line icon (Themes.EditIcons) at a fixed size; the canvas keeps every icon on the same grid -->
+        <DataTemplate x:Key="Icon">
+            <Viewbox Width="15" Height="15" Margin="0,0,9,0" VerticalAlignment="Center">
+                <Canvas Width="24" Height="24">
+                    <Path Data="{Binding}" Stroke="{DynamicResource MutedBrush}" StrokeThickness="2"
+                          StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                </Canvas>
+            </Viewbox>
+        </DataTemplate>
+
+        <Style x:Key="Section" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Margin" Value="0,18,0,8"/>
+            <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
+        </Style>
+
+        <DataTemplate x:Key="SliderRow" DataType="vm:SliderViewModel">
+            <StackPanel>
+                <DockPanel ToolTip="Double-click to reset" Background="Transparent" Margin="0,4,0,0">
+                    <DockPanel.InputBindings>
+                        <MouseBinding Gesture="LeftDoubleClick" Command="{Binding ResetCommand}"/>
+                    </DockPanel.InputBindings>
+                    <TextBlock DockPanel.Dock="Right" Text="{Binding ValueText}" HorizontalAlignment="Right" Foreground="{DynamicResource MutedBrush}"/>
+                    <ContentPresenter Content="{Binding Icon}" ContentTemplate="{StaticResource Icon}"/>
+                    <TextBlock Text="{Binding Label}" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center"/>
+                </DockPanel>
+                <Slider Minimum="{Binding Min}" Maximum="{Binding Max}" Value="{Binding Value}" SmallChange="{Binding SmallChange}" LargeChange="{Binding LargeChange}"
+                        IsMoveToPointEnabled="True" Margin="0,2,0,4" AutomationProperties.Name="{Binding Label}"/>
+            </StackPanel>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <StackPanel>
+        <!-- Source: Camera JPG | RAW matched | RAW stock -->
+        <StackPanel Orientation="Horizontal" Margin="0,18,0,8">
+            <ContentPresenter Content="{x:Static th:EditIcons.Source}" ContentTemplate="{StaticResource Icon}"/>
+            <TextBlock Text="Source" Style="{StaticResource Section}" Margin="0" VerticalAlignment="Center"/>
+        </StackPanel>
+        <Border Style="{DynamicResource SegmentHost}" Margin="0,0,0,8">
+            <ItemsControl ItemsSource="{Binding Sources}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><UniformGrid Columns="3"/></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="vm:SourceOptionViewModel">
+                        <RadioButton Content="{Binding Label}" GroupName="source" IsChecked="{Binding IsSelected}" IsEnabled="{Binding IsEnabled}"
+                                     Style="{DynamicResource Segment}" Padding="4,0" Height="30" FontSize="12"/>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </Border>
+        <TextBlock Text="{Binding SourceNote}" TextWrapping="Wrap" FontSize="12" Margin="0,0,0,4" LineHeight="17" Foreground="{DynamicResource MutedBrush}"/>
+
+        <!-- Looks -->
+        <DockPanel Margin="0,14,0,6">
+            <Button DockPanel.Dock="Right" Content="Add .cube…" FontSize="12" MinHeight="26" Style="{DynamicResource Ghost}"
+                    Foreground="{DynamicResource AccentBrush}" Command="{Binding AddLutCommand}"/>
+            <ContentPresenter Content="{x:Static th:EditIcons.Look}" ContentTemplate="{StaticResource Icon}"/>
+            <TextBlock Text="Look" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}"/>
+        </DockPanel>
+        <!-- Brand filter -->
+        <ComboBox ItemsSource="{Binding Categories}" SelectedItem="{Binding SelectedCategory}" Margin="0,0,0,6" FontSize="12"
+                  AutomationProperties.Name="Look brand"/>
+        <ListBox ItemsSource="{Binding LooksView}" SelectedItem="{Binding SelectedLook}" Background="Transparent" BorderThickness="0" MaxHeight="420"
+                 ScrollViewer.HorizontalScrollBarVisibility="Disabled" x:Name="LookList">
+            <ListBox.ItemsPanel>
+                <ItemsPanelTemplate><UniformGrid Columns="3"/></ItemsPanelTemplate>
+            </ListBox.ItemsPanel>
+            <ListBox.GroupStyle>
+                <GroupStyle>
+                    <GroupStyle.HeaderTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding Name}" FontSize="11" Margin="3,8,0,2" Foreground="{DynamicResource MutedBrush}">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Name}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </DataTemplate>
+                    </GroupStyle.HeaderTemplate>
+                </GroupStyle>
+            </ListBox.GroupStyle>
+            <ListBox.ItemContainerStyle>
+                <Style TargetType="ListBoxItem">
+                    <Setter Property="Margin" Value="3"/>
+                    <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+                    <Setter Property="Template">
+                        <Setter.Value>
+                            <ControlTemplate TargetType="ListBoxItem">
+                                <Border x:Name="bd" BorderBrush="Transparent" BorderThickness="2" CornerRadius="8" Background="{DynamicResource RaisedBrush}" ClipToBounds="True">
+                                    <ContentPresenter/>
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource LineBrush}"/></Trigger>
+                                    <Trigger Property="IsSelected" Value="True"><Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/></Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Setter.Value>
+                    </Setter>
+                </Style>
+            </ListBox.ItemContainerStyle>
+            <ListBox.ItemTemplate>
+                <DataTemplate DataType="vm:LookViewModel">
+                    <StackPanel>
+                        <Image Source="{Binding Preview}" Height="54" Stretch="UniformToFill"/>
+                        <TextBlock Text="{Binding Name}" FontSize="10" Foreground="{DynamicResource TextBrush}" TextTrimming="CharacterEllipsis" Margin="4,2,4,3"/>
+                    </StackPanel>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+
+        <ContentControl Content="{Binding Strength}" ContentTemplate="{StaticResource SliderRow}"/>
+        <StackPanel Orientation="Horizontal" Margin="0,18,0,8">
+            <ContentPresenter Content="{x:Static th:EditIcons.Exposure}" ContentTemplate="{StaticResource Icon}"/>
+            <TextBlock Text="Light" Style="{StaticResource Section}" Margin="0" VerticalAlignment="Center"/>
+        </StackPanel>
+        <ItemsControl ItemsSource="{Binding LightSliders}" ItemTemplate="{StaticResource SliderRow}"/>
+        <StackPanel Orientation="Horizontal" Margin="0,18,0,8">
+            <ContentPresenter Content="{x:Static th:EditIcons.Colour}" ContentTemplate="{StaticResource Icon}"/>
+            <TextBlock Text="Colour" Style="{StaticResource Section}" Margin="0" VerticalAlignment="Center"/>
+        </StackPanel>
+        <ItemsControl ItemsSource="{Binding ColourSliders}" ItemTemplate="{StaticResource SliderRow}"/>
+    </StackPanel>
+</UserControl>
