@@ -8,10 +8,10 @@ namespace SonyMediaManager.ViewModels;
 /// <summary>Full-screen-ish viewer for photos and clips, with prev/next and delete.</summary>
 public sealed partial class PreviewViewModel : ObservableObject
 {
-    readonly IReadOnlyList<ItemViewModel> _items;
+    readonly IReadOnlyList<MediaItemViewModel> _items;
     int _loadId;
 
-    public PreviewViewModel(IReadOnlyList<ItemViewModel> items, int index)
+    public PreviewViewModel(IReadOnlyList<MediaItemViewModel> items, int index)
     {
         _items = items;
         _index = Math.Max(0, index);
@@ -23,7 +23,7 @@ public sealed partial class PreviewViewModel : ObservableObject
     [ObservableProperty] bool _isPlaying;
     [ObservableProperty] string _message = "";
 
-    public ItemViewModel? Current => _items.Count == 0 ? null : _items[Index];
+    public MediaItemViewModel? Current => _items.Count == 0 ? null : _items[Index];
     public bool IsVideo => VideoSource != null;
     public bool CanDelete => Current?.Item.CanDelete == true;
     public string Title => Current is { } c ? $"{c.Name} — {Index + 1}/{_items.Count}" : "Preview";
@@ -33,7 +33,7 @@ public sealed partial class PreviewViewModel : ObservableObject
         : "";
 
     /// <summary>Set when the user pressed Delete; the gallery performs the delete after the window closes.</summary>
-    public ItemViewModel? DeleteRequested { get; private set; }
+    public MediaItemViewModel? DeleteRequested { get; private set; }
     public event Action? CloseRequested;
 
     partial void OnVideoSourceChanged(Uri? value) => OnPropertyChanged(nameof(IsVideo));

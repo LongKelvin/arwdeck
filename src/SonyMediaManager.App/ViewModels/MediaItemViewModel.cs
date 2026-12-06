@@ -1,41 +1,37 @@
 using System.ComponentModel;
-using System.IO;
-using System.Windows;
 using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using SonyMediaManager.Core;
 
-namespace SonyMediaManager;
+namespace SonyMediaManager.ViewModels;
 
-public sealed class ItemViewModel : INotifyPropertyChanged
+public sealed class MediaItemViewModel : INotifyPropertyChanged
 {
     public MediaItem Item { get; }
-    public ItemViewModel(MediaItem item) => Item = item;
+    public MediaItemViewModel(MediaItem item) => Item = item;
 
     public string Name => Item.DisplayName;
     public string Badge => Item.Badge;
-    /// <summary>Theme resource key of the badge colour (RAW ochre, JPG paper white, video steel).</summary>
-    public string BadgeKey => Item.Kind switch
+    public enum BadgeKinds { Raw, Jpg, Video }
+    /// <summary>Badge colour family (RAW ochre, JPG paper white, video steel); the view maps it to theme brushes.</summary>
+    public BadgeKinds BadgeKind => Item.Kind switch
     {
-        MediaKind.Photo when Item.HasRaw => "BadgeRawBrush",
-        MediaKind.Photo => "BadgeJpgBrush",
-        _ => "BadgeVideoBrush",
+        MediaKind.Photo when Item.HasRaw => BadgeKinds.Raw,
+        MediaKind.Photo => BadgeKinds.Jpg,
+        _ => BadgeKinds.Video,
     };
-    public Brush BadgeBrush => Application.Current.TryFindResource(BadgeKey) as Brush ?? Brushes.White;
-    public Visibility PlayIconVisibility => Item.Kind == MediaKind.Photo ? Visibility.Collapsed : Visibility.Visible;
+    public bool IsVideo => Item.Kind != MediaKind.Photo;
     public string Info => $"{Item.Taken:yyyy-MM-dd HH:mm} · {ByteSize.Format(Item.TotalBytes)}";
     public string Time => Item.Taken.ToString("HH:mm");
     public string Size => $"{Item.Taken:MMM d} · {ByteSize.Format(Item.TotalBytes)}";
 
     ImageSource? _thumb;
     bool _requested;
-    LinkedListNode<ItemViewModel>? _lru;
+    LinkedListNode<MediaItemViewModel>? _lru;
 
     // Decoded thumbnails kept in memory (UI thread only). Older ones are released and reloaded from the
     // disk cache when their tile comes back on screen, so RAM stays flat however big the card is.
     // Must stay well above the number of realized tiles (visible + one page of cache each way).
     const int MaxLiveThumbnails = 320;
-    static readonly LinkedList<ItemViewModel> Live = new();
+    static readonly LinkedList<MediaItemViewModel> Live = new();
 
     /// <summary>Lazy: the first time a tile binds to it (i.e. becomes visible) a load is queued.</summary>
     public ImageSource? Thumbnail

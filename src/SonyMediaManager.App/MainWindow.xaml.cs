@@ -18,8 +18,8 @@ public partial class MainWindow : ChromeWindow
 {
     static readonly string BackupRoot = AppPaths.Combine("metadata-backups");
 
-    ObservableCollection<ItemViewModel> _view = new();
-    List<ItemViewModel> _all = new();
+    ObservableCollection<MediaItemViewModel> _view = new();
+    List<MediaItemViewModel> _all = new();
     SonyCard? _card;
     string? _root;                 // card / folder being shown
     bool _fixedFolder;             // opened from the command line or "Open folder…": no drive polling
@@ -169,12 +169,12 @@ public partial class MainWindow : ChromeWindow
     async void LoadCard(string? root)
     {
         ThumbnailService.Reset();
-        ItemViewModel.ReleaseAll();
+        MediaItemViewModel.ReleaseAll();
         _root = root;
         _card = root == null ? null : new SonyCard(root);
         _all = new();
         _day = null;
-        SetView(Enumerable.Empty<ItemViewModel>());
+        SetView(Enumerable.Empty<MediaItemViewModel>());
         DayList.ItemsSource = null;
         DayAll.IsChecked = true;
         UpdateCardInfo();
@@ -189,7 +189,7 @@ public partial class MainWindow : ChromeWindow
         catch (Exception ex) { StatusText.Text = "Scan failed: " + ex.Message; return; }
         if (card != _card) return;
 
-        _all = items.Select(i => new ItemViewModel(i)).ToList();
+        _all = items.Select(i => new MediaItemViewModel(i)).ToList();
         RebuildDays();
         ApplyFilter();
     }
@@ -213,7 +213,7 @@ public partial class MainWindow : ChromeWindow
 
     void ApplyFilter()
     {
-        IEnumerable<ItemViewModel> q = _all;
+        IEnumerable<MediaItemViewModel> q = _all;
         if (FilterPhotos.IsChecked == true) q = q.Where(v => v.Item.Kind == MediaKind.Photo);
         else if (FilterVideos.IsChecked == true) q = q.Where(v => v.Item.Kind != MediaKind.Photo);
         if (_day is { } day) q = q.Where(v => v.Item.Taken.Date == day);
@@ -223,22 +223,22 @@ public partial class MainWindow : ChromeWindow
     }
 
     /// <summary>Swaps the whole collection at once (one reset instead of hundreds of Add notifications).</summary>
-    void SetView(IEnumerable<ItemViewModel> items)
+    void SetView(IEnumerable<MediaItemViewModel> items)
     {
-        _view = new ObservableCollection<ItemViewModel>(items);
+        _view = new ObservableCollection<MediaItemViewModel>(items);
         Gallery.ItemsSource = _view;
     }
 
     // ------------------------------------------------------------ selection / status
 
-    List<ItemViewModel> Selected => Gallery.SelectedItems.Cast<ItemViewModel>().ToList();
-    List<ItemViewModel> SelectedPhotos => Selected.Where(v => v.Item.Kind == MediaKind.Photo).ToList();
+    List<MediaItemViewModel> Selected => Gallery.SelectedItems.Cast<MediaItemViewModel>().ToList();
+    List<MediaItemViewModel> SelectedPhotos => Selected.Where(v => v.Item.Kind == MediaKind.Photo).ToList();
 
     bool _bulkSelect;
     void Gallery_SelectionChanged(object sender, SelectionChangedEventArgs e) { if (!_bulkSelect) { UpdateStatus(); UpdateButtons(); } }
     void SelectAll_Click(object sender, RoutedEventArgs e) => Gallery.SelectAll();
     void SelectNone_Click(object sender, RoutedEventArgs e) => Gallery.UnselectAll();
-    void SelectWhere(Func<ItemViewModel, bool> pred)
+    void SelectWhere(Func<MediaItemViewModel, bool> pred)
     {
         // Each SelectedItems.Add raises SelectionChanged; refresh the status once at the end, not per item.
         _bulkSelect = true;
@@ -254,7 +254,7 @@ public partial class MainWindow : ChromeWindow
     void SelectVideos_Click(object sender, RoutedEventArgs e) => SelectWhere(v => v.Item.Kind != MediaKind.Photo);
     void SelectDay_Click(object sender, RoutedEventArgs e)
     {
-        if (Gallery.SelectedItem is not ItemViewModel) return;
+        if (Gallery.SelectedItem is not MediaItemViewModel) return;
         var days = Selected.Select(s => s.Item.Taken.Date).ToHashSet();
         SelectWhere(v => days.Contains(v.Item.Taken.Date));
     }
@@ -273,7 +273,7 @@ public partial class MainWindow : ChromeWindow
         int photos = _all.Count(v => v.Item.Kind == MediaKind.Photo), videos = _all.Count - photos;
         var sel = Gallery.SelectedItems;
         long bytes = 0; int raw = 0, vids = 0;
-        foreach (ItemViewModel s in sel) { bytes += s.Item.TotalBytes; if (s.Item.HasRaw) raw++; if (s.Item.Kind != MediaKind.Photo) vids++; }
+        foreach (MediaItemViewModel s in sel) { bytes += s.Item.TotalBytes; if (s.Item.HasRaw) raw++; if (s.Item.Kind != MediaKind.Photo) vids++; }
         if (sel.Count > 0)
         {
             SelTitle.Text = $"{sel.Count} selected";
@@ -292,7 +292,7 @@ public partial class MainWindow : ChromeWindow
         bool hasCard = _card != null && !_busy;
         int sel = Gallery.SelectedItems.Count;
         bool anyPhoto = false;
-        foreach (ItemViewModel s in Gallery.SelectedItems) if (s.Item.Kind == MediaKind.Photo) { anyPhoto = true; break; }
+        foreach (MediaItemViewModel s in Gallery.SelectedItems) if (s.Item.Kind == MediaKind.Photo) { anyPhoto = true; break; }
         DeleteBtn.IsEnabled = hasCard && sel > 0;
         CopyBtn.IsEnabled = hasCard && sel > 0;
         EjectBtn.IsEnabled = hasCard && !_fixedFolder;
@@ -306,7 +306,7 @@ public partial class MainWindow : ChromeWindow
 
     void Gallery_MouseDoubleClick(object sender, MouseButtonEventArgs e)
     {
-        if ((e.OriginalSource as FrameworkElement)?.DataContext is ItemViewModel vm) OpenPreview(vm);
+        if ((e.OriginalSource as FrameworkElement)?.DataContext is MediaItemViewModel vm) OpenPreview(vm);
     }
 
     /// <summary>Right-click on an unselected tile selects just that tile (Explorer behaviour).</summary>
@@ -325,7 +325,7 @@ public partial class MainWindow : ChromeWindow
     void Gallery_KeyDown(object sender, KeyEventArgs e)
     {
         if (e.Key == Key.Delete && DeleteBtn.IsEnabled) DeleteSelected_Click(sender, e);
-        else if (e.Key == Key.Enter && Gallery.SelectedItem is ItemViewModel vm) OpenPreview(vm);
+        else if (e.Key == Key.Enter && Gallery.SelectedItem is MediaItemViewModel vm) OpenPreview(vm);
         else if (e.Key == Key.E && EditBtn.IsEnabled) Edit_Click(sender, e);
         else if (e.Key == Key.B && BatchBtn.IsEnabled) Batch_Click(sender, e);
     }
@@ -369,17 +369,17 @@ public partial class MainWindow : ChromeWindow
         await BatchRunner.RunAsync(this, jobs, o);
     }
 
-    void MiOpen_Click(object sender, RoutedEventArgs e) { if (Gallery.SelectedItem is ItemViewModel vm) OpenPreview(vm); }
+    void MiOpen_Click(object sender, RoutedEventArgs e) { if (Gallery.SelectedItem is MediaItemViewModel vm) OpenPreview(vm); }
 
     void MiReveal_Click(object sender, RoutedEventArgs e)
     {
-        if (Gallery.SelectedItem is ItemViewModel vm) Process.Start("explorer.exe", $"/select,\"{vm.Item.PrimaryFile}\"");
+        if (Gallery.SelectedItem is MediaItemViewModel vm) Process.Start("explorer.exe", $"/select,\"{vm.Item.PrimaryFile}\"");
     }
 
     void MiCopyPath_Click(object sender, RoutedEventArgs e) =>
         Clipboard.SetText(string.Join(Environment.NewLine, Selected.SelectMany(s => s.Item.Files.Where(f => !f.Contains(@"\THMBNL\") && !f.EndsWith("M01.XML", StringComparison.OrdinalIgnoreCase)))));
 
-    void OpenPreview(ItemViewModel vm)
+    void OpenPreview(MediaItemViewModel vm)
     {
         if (App.Get<IWindowService>().ShowPreview(_view.ToList(), _view.IndexOf(vm)) is { } toDelete)
         {
@@ -395,14 +395,14 @@ public partial class MainWindow : ChromeWindow
     {
         var photos = SelectedPhotos;
         if (photos.Count == 0) { App.Toasts.ShowInfo("Select one or more photos first.", "Edit"); return; }
-        new EditorWindow(photos, Gallery.SelectedItem as ItemViewModel).Show();
+        new EditorWindow(photos, Gallery.SelectedItem as MediaItemViewModel).Show();
     }
 
     void Batch_Click(object sender, RoutedEventArgs e)
     {
         var photos = SelectedPhotos;
         if (photos.Count == 0) { App.Toasts.ShowInfo("Select the photos to apply a look to first.", "Batch look"); return; }
-        new EditorWindow(photos, Gallery.SelectedItem as ItemViewModel, batch: true).Show();
+        new EditorWindow(photos, Gallery.SelectedItem as MediaItemViewModel, batch: true).Show();
     }
     // ------------------------------------------------------------ delete
 
@@ -464,7 +464,7 @@ public partial class MainWindow : ChromeWindow
         await RunDelete(targets);
     }
 
-    async Task RunDelete(List<ItemViewModel> targets)
+    async Task RunDelete(List<MediaItemViewModel> targets)
     {
         var card = _card!;
         SetBusy(true);

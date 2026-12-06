@@ -14,7 +14,7 @@ public static class ThumbnailService
 {
     const int Workers = 3;
     const int MaxQueued = 1000; // > realized tiles on a maximised 4K window at the smallest zoom
-    static readonly LinkedList<(ItemViewModel vm, int gen)> Queue = new();
+    static readonly LinkedList<(MediaItemViewModel vm, int gen)> Queue = new();
     static readonly SemaphoreSlim Signal = new(0);
     static int _generation;
     static Dispatcher? _ui;
@@ -34,9 +34,9 @@ public static class ThumbnailService
         lock (Queue) Queue.Clear();
     }
 
-    public static void Request(ItemViewModel vm)
+    public static void Request(MediaItemViewModel vm)
     {
-        ItemViewModel? dropped = null;
+        MediaItemViewModel? dropped = null;
         lock (Queue)
         {
             Queue.AddFirst((vm, _generation));
@@ -55,7 +55,7 @@ public static class ThumbnailService
         while (true)
         {
             await Signal.WaitAsync();
-            (ItemViewModel vm, int gen) job;
+            (MediaItemViewModel vm, int gen) job;
             lock (Queue)
             {
                 if (Queue.First == null) continue;

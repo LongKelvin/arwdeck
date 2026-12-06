@@ -11,6 +11,7 @@
                 <ResourceDictionary Source="Theme.xaml"/>
             </ResourceDictionary.MergedDictionaries>
             <local:AddConverter x:Key="PlusSix" Amount="6"/>
+            <BooleanToVisibilityConverter x:Key="BoolToVis"/>
         </ResourceDictionary>
     </Window.Resources>
 
@@ -254,10 +255,20 @@
                                         <Grid>
                                             <local:RoundedImage Source="{Binding Thumbnail}" Stretch="Uniform" Radius="5" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                             <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="7" Background="#A6000000" CornerRadius="3" Padding="5,1">
-                                                <TextBlock Text="{Binding Badge}" FontSize="10" FontWeight="SemiBold" Foreground="{Binding BadgeBrush}"/>
+                                                <TextBlock Text="{Binding Badge}" FontSize="10" FontWeight="SemiBold">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Setter Property="Foreground" Value="{DynamicResource BadgeVideoBrush}"/>
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding BadgeKind}" Value="Raw"><Setter Property="Foreground" Value="{DynamicResource BadgeRawBrush}"/></DataTrigger>
+                                                                <DataTrigger Binding="{Binding BadgeKind}" Value="Jpg"><Setter Property="Foreground" Value="{DynamicResource BadgeJpgBrush}"/></DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
                                             </Border>
                                             <Border Width="34" Height="34" CornerRadius="17" Background="#A6000000" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                                    Visibility="{Binding PlayIconVisibility}">
+                                                    Visibility="{Binding IsVideo, Converter={StaticResource BoolToVis}}">
                                                 <Path Data="M8 5v14l11-7z" Fill="White" Width="14" Height="14" Stretch="Uniform" Margin="3,0,0,0"/>
                                             </Border>
                                         </Grid>

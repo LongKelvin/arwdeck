@@ -14,7 +14,7 @@ public partial class EditorWindow : Theming.ChromeWindow
 {
     public sealed class StripEntry : INotifyPropertyChanged
     {
-        public required ItemViewModel Vm { get; init; }
+        public required MediaItemViewModel Vm { get; init; }
         public EditSettings Settings { get; set; } = new();
         public Visibility EditedVisibility => Settings.IsDefault ? Visibility.Collapsed : Visibility.Visible;
         public void Touch() => PropertyChanged?.Invoke(this, new(nameof(EditedVisibility)));
@@ -40,7 +40,7 @@ public partial class EditorWindow : Theming.ChromeWindow
     readonly bool _batch;
 
     /// <param name="batch">Batch mode: one shared look for every photo (browse the strip to check it on different shots).</param>
-    public EditorWindow(IEnumerable<ItemViewModel> photos, ItemViewModel? start = null, bool batch = false)
+    public EditorWindow(IEnumerable<MediaItemViewModel> photos, MediaItemViewModel? start = null, bool batch = false)
     {
         InitializeComponent();
         _batch = batch;
