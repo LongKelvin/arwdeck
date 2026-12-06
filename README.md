@@ -3,7 +3,16 @@
 <img src="brand/png/icon-256.png" width="96" alt="ARW DECK logo: a viewfinder framing a banded sunset">
 
 A personal project: the Windows app I use with my own Sony a6400 to view, delete, edit and export what's on the card.
-ARW DECK is an independent project, not affiliated with or endorsed by Sony.
+It's free, not sponsored by anyone and not for sale. ARW DECK is an independent project, not affiliated with or endorsed by Sony.
+
+## Which cameras
+
+* **Card browsing and safe delete are for Sony Alpha cards only.** They rely on the Sony card layout
+  (`DCIM\…MSDCF` for photos, `PRIVATE\M4ROOT` for clips, plus the camera's own index files), for example
+  a6000, a6100, a6300, a6400, a6700, ZV-E10, ZV-E10 II, a7 III, a7 IV and a7 V. Other Sony lines that use the same folder
+  structure should work too. It's only tested with my a6400, so check on a card you've backed up first.
+* **Editing and looks work with any JPG or HEIF photo** (open any folder as a plain gallery), but photos from other
+  camera brands or lines haven't been tested. RAW editing is for Sony ARW only (no CR3, NEF and so on).
 
 ## Features
 

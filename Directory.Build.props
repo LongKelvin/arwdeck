@@ -1,6 +1,6 @@
 <Project>
   <PropertyGroup>
-    <Version>1.1.0</Version>
+    <Version>1.1.1</Version>
     <Product>ARW DECK</Product>
     <Authors>Long Kelvin</Authors>
     <Copyright>Copyright 2026 Long Kelvin. Apache-2.0 with Commons Clause.</Copyright>
