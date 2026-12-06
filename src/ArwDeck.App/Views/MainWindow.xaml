@@ -1,0 +1,356 @@
+<t:ChromeWindow x:Class="ArwDeck.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:t="clr-namespace:ArwDeck.Theming"
+        xmlns:local="clr-namespace:ArwDeck.Controls"
+        xmlns:conv="clr-namespace:ArwDeck.Converters"
+        xmlns:b="clr-namespace:ArwDeck.Behaviors"
+        xmlns:vm="clr-namespace:ArwDeck.ViewModels"
+        xmlns:vwp="clr-namespace:WpfToolkit.Controls;assembly=VirtualizingWrapPanel"
+        mc:Ignorable="d" d:DataContext="{d:DesignInstance vm:MainViewModel}"
+        Title="ARW DECK" Height="860" Width="1400" MinWidth="960" MinHeight="560">
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/ArwDeck;component/Themes/Theme.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+            <conv:AddConverter x:Key="PlusSix" Amount="6"/>
+            <conv:BoolToVisibilityConverter x:Key="BoolToVis"/>
+            <conv:BoolToVisibilityConverter x:Key="InverseBoolToVis" Invert="True"/>
+            <conv:EnumEqualsConverter x:Key="EnumEq"/>
+
+            <!-- Shooting days grouped by month -->
+            <CollectionViewSource x:Key="DaysView" Source="{Binding Days}">
+                <CollectionViewSource.GroupDescriptions>
+                    <PropertyGroupDescription PropertyName="Month"/>
+                </CollectionViewSource.GroupDescriptions>
+            </CollectionViewSource>
+
+            <!-- Data-driven menu entries (card picker, quick looks) -->
+            <Style x:Key="EntryItem" TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
+                <Setter Property="Header" Value="{Binding Header}"/>
+                <Setter Property="Command" Value="{Binding Command}"/>
+                <Setter Property="CommandParameter" Value="{Binding Parameter}"/>
+                <Setter Property="IsCheckable" Value="{Binding IsCheckable}"/>
+                <Setter Property="IsChecked" Value="{Binding IsChecked, Mode=OneWay}"/>
+                <Setter Property="IsEnabled" Value="{Binding IsEnabled}"/>
+                <Setter Property="InputGestureText" Value="{Binding InputGesture}"/>
+                <Setter Property="ItemsSource" Value="{Binding Children}"/>
+                <Setter Property="ItemContainerStyle" Value="{DynamicResource EntryItem}"/>
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding IsSeparator}" Value="True">
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="MenuItem"><Separator/></ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+        </ResourceDictionary>
+    </Window.Resources>
+    <Window.InputBindings>
+        <KeyBinding Key="F5" Command="{Binding RefreshCommand}"/>
+    </Window.InputBindings>
+
+    <DockPanel>
+        <!-- ================= Title bar ================= -->
+        <t:TitleBar x:Name="Bar" DockPanel.Dock="Top" Title="ARW DECK"/>
+        <!-- Title-bar slot content: declared here (named elements can't live inside the TitleBar's XAML scope) and moved in by code -->
+        <StackPanel x:Name="TitleSlots" DockPanel.Dock="Top" Visibility="Collapsed">
+                <Button x:Name="CardChip" Click="CardChip_Click" Padding="10,0" MinHeight="28" Height="28" ToolTip="Choose card" IsEnabled="{Binding IsIdle}">
+                    <StackPanel Orientation="Horizontal">
+                        <Ellipse Width="8" Height="8" Margin="0,0,8,0" VerticalAlignment="Center">
+                            <Ellipse.Style>
+                                <Style TargetType="Ellipse">
+                                    <Setter Property="Fill" Value="{DynamicResource OkBrush}"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding HasCard}" Value="False"><Setter Property="Fill" Value="{DynamicResource MutedBrush}"/></DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Ellipse.Style>
+                        </Ellipse>
+                        <TextBlock Text="{Binding CardText}" VerticalAlignment="Center"/>
+                        <Path Data="M6 9l6 6 6-6" Stroke="{DynamicResource MutedBrush}" StrokeThickness="2" Width="10" Height="10" Stretch="Uniform" Margin="8,0,0,0"/>
+                    </StackPanel>
+                    <Button.ContextMenu>
+                        <ContextMenu x:Name="CardMenu" ItemsSource="{Binding CardMenu}" ItemContainerStyle="{StaticResource EntryItem}"/>
+                    </Button.ContextMenu>
+                </Button>
+                <Border x:Name="FilterHost" Style="{StaticResource SegmentHost}">
+                    <StackPanel Orientation="Horizontal">
+                        <RadioButton Content="All" GroupName="kind" Style="{StaticResource Segment}"
+                                     IsChecked="{Binding Kind, Converter={StaticResource EnumEq}, ConverterParameter=All}"/>
+                        <RadioButton Content="Photos" GroupName="kind" Style="{StaticResource Segment}"
+                                     IsChecked="{Binding Kind, Converter={StaticResource EnumEq}, ConverterParameter=Photos}"/>
+                        <RadioButton Content="Videos" GroupName="kind" Style="{StaticResource Segment}"
+                                     IsChecked="{Binding Kind, Converter={StaticResource EnumEq}, ConverterParameter=Videos}"/>
+                    </StackPanel>
+                </Border>
+        </StackPanel>
+
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="232"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- ================= Sidebar ================= -->
+            <Border Background="{DynamicResource ChromeBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,1,0">
+                <DockPanel Margin="12,4,12,14">
+                    <Border DockPanel.Dock="Bottom" Background="{DynamicResource RaisedBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" CornerRadius="10" Padding="12">
+                        <StackPanel>
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding CardUsageText}"/>
+                                <TextBlock Text="Card" Foreground="{DynamicResource MutedBrush}"/>
+                            </DockPanel>
+                            <Grid Height="6" Margin="0,8,0,10">
+                                <Border Background="{DynamicResource LineBrush}" CornerRadius="3"/>
+                                <Border Background="{DynamicResource MutedBrush}" CornerRadius="3" RenderTransformOrigin="0,0.5">
+                                    <Border.RenderTransform>
+                                        <ScaleTransform ScaleX="{Binding CardUsage}"/>
+                                    </Border.RenderTransform>
+                                </Border>
+                            </Grid>
+                            <Button Content="Eject card" Command="{Binding EjectCommand}" Background="Transparent"/>
+                        </StackPanel>
+                    </Border>
+                    <StackPanel DockPanel.Dock="Top">
+                        <TextBlock Text="Library" Style="{StaticResource SectionLabel}"/>
+                        <RadioButton GroupName="day" Style="{StaticResource NavItem}" IsChecked="{Binding IsAllDays}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="26"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="&#xE8B9;" FontFamily="{StaticResource IconFont}" FontSize="15" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                           Foreground="{DynamicResource MutedBrush}"/>
+                                <TextBlock Grid.Column="1" Text="Everything" Margin="10,0,0,0" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                <TextBlock Grid.Column="2" Text="{Binding AllCount}" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"
+                                           Typography.NumeralAlignment="Tabular"/>
+                            </Grid>
+                        </RadioButton>
+                        <TextBlock Text="Shooting days" Style="{StaticResource SectionLabel}" Margin="10,20,0,0"/>
+                    </StackPanel>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <!-- Grouped by month; each row: day number | weekday | count, in fixed columns with tabular figures -->
+                        <ItemsControl ItemsSource="{Binding Source={StaticResource DaysView}}">
+                            <ItemsControl.GroupStyle>
+                                <GroupStyle>
+                                    <GroupStyle.HeaderTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding Name}" FontSize="11.5" Foreground="{DynamicResource MutedBrush}" Margin="10,12,0,4"/>
+                                        </DataTemplate>
+                                    </GroupStyle.HeaderTemplate>
+                                </GroupStyle>
+                            </ItemsControl.GroupStyle>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="vm:DayViewModel">
+                                    <RadioButton GroupName="day" Style="{StaticResource NavItem}" IsChecked="{Binding IsSelected}" ToolTip="{Binding Long}">
+                                        <Grid Typography.NumeralAlignment="Tabular">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="26"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="{Binding Day}" FontWeight="SemiBold" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="1" Text="{Binding Weekday}" Margin="10,0,0,0" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="2" Text="{Binding Count}" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"/>
+                                        </Grid>
+                                    </RadioButton>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </DockPanel>
+            </Border>
+
+            <!-- ================= Main ================= -->
+            <DockPanel Grid.Column="1">
+                <!-- Command bar -->
+                <Border DockPanel.Dock="Top" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,0,1" Padding="20,10">
+                    <DockPanel>
+                        <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
+                            <Button Style="{StaticResource Tool}" Tag="&#xE70F;" Content="Edit" Command="{Binding EditCommand}"
+                                    ToolTip="Edit each selected photo (E)"/>
+                            <Button Style="{StaticResource ToolPrimary}" Tag="&#xE790;" Content="Batch look" Command="{Binding BatchCommand}" Margin="6,0,0,0"
+                                    ToolTip="One look on all selected photos, then export (B)"/>
+                            <Rectangle Style="{StaticResource ToolSeparator}"/>
+                            <Button Style="{StaticResource Tool}" Tag="&#xE896;" Content="Copy to PC" Command="{Binding CopyCommand}"
+                                    ToolTip="Copy the original files to a folder"/>
+                            <Rectangle Style="{StaticResource ToolSeparator}"/>
+                            <Button Style="{StaticResource ToolDanger}" Tag="&#xE74D;" Content="Delete" Command="{Binding DeleteSelectedCommand}" ToolTip="Delete (Del)"/>
+                            <Button x:Name="MoreBtn" Style="{StaticResource ToolIcon}" Tag="&#xE712;" Margin="4,0,0,0" Click="More_Click" ToolTip="More" AutomationProperties.Name="More actions">
+                                <Button.ContextMenu>
+                                    <ContextMenu>
+                                        <MenuItem Header="Select all" InputGestureText="Ctrl+A" Command="{Binding SelectAllCommand}"/>
+                                        <MenuItem Header="Select none" Command="{Binding SelectNoneCommand}"/>
+                                        <MenuItem Header="Refresh" InputGestureText="F5" Command="{Binding RefreshCommand}"/>
+                                        <Separator/>
+                                        <MenuItem Header="Delete everything on the card…" Command="{Binding DeleteAllCommand}"/>
+                                        <Separator/>
+                                        <MenuItem Header="About ARW DECK" Command="{Binding AboutCommand}"/>
+                                    </ContextMenu>
+                                </Button.ContextMenu>
+                            </Button>
+                        </StackPanel>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="{Binding SelectionTitle}" FontSize="16" FontWeight="SemiBold"/>
+                            <TextBlock Text="{Binding SelectionSubtitle}" Foreground="{DynamicResource MutedBrush}" FontSize="12" Margin="0,1,0,0" Typography.NumeralAlignment="Tabular"/>
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+
+                <!-- Notice -->
+                <Border DockPanel.Dock="Top" Background="{DynamicResource NoticeBrush}" CornerRadius="10" Margin="20,14,20,0" Padding="14,8"
+                        Visibility="{Binding BannerText, Converter={StaticResource BoolToVis}}">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="Dismiss" Style="{StaticResource Ghost}" MinHeight="28" Command="{Binding DismissBannerCommand}"/>
+                        <Path DockPanel.Dock="Left" Data="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20z M12 8v5 M12 16h.01" Stroke="{DynamicResource AccentBrush}" StrokeThickness="2"
+                              Width="16" Height="16" Stretch="Uniform" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding BannerText}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                    </DockPanel>
+                </Border>
+
+                <!-- Status bar -->
+                <Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0" Padding="20,0" Height="34">
+                    <DockPanel>
+                        <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
+                            <TextBlock Text="Size" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" Margin="0,0,8,0" FontSize="12"/>
+                            <Slider x:Name="ZoomSlider" Width="120" Minimum="120" Maximum="320" Value="{Binding TileSize}" ValueChanged="Zoom_Changed" VerticalAlignment="Center"
+                                    AutomationProperties.Name="Tile size"/>
+                        </StackPanel>
+                        <TextBlock Text="{Binding StatusText}" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" FontSize="12"/>
+                    </DockPanel>
+                </Border>
+
+                <Grid>
+                    <!-- Empty state -->
+                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="560"
+                                Visibility="{Binding HasCard, Converter={StaticResource InverseBoolToVis}}">
+                        <Image Source="{StaticResource LogoMark}" Width="72" Height="72" Margin="0,0,0,18"/>
+                        <TextBlock Text="Connect your camera" FontSize="22" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,0,0,12"/>
+                        <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" LineHeight="22" TextAlignment="Center">
+                            On the a6400: MENU → Setup → USB Connection → <Bold>Mass Storage</Bold>, then plug in the USB cable.
+                            The card appears here by itself. An SD card reader works too.<LineBreak/><LineBreak/>
+                            MTP / Auto mode only gives Windows a partial view and can't keep the camera's playback database in sync.
+                        </TextBlock>
+                    </StackPanel>
+
+                    <ListBox x:Name="Gallery" ItemsSource="{Binding Items}" b:ListBoxSelection.Model="{Binding Selection}"
+                             SelectionMode="Extended" Background="Transparent" BorderThickness="0"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled" Padding="16,12"
+                             VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
+                             VirtualizingPanel.CacheLengthUnit="Page" VirtualizingPanel.CacheLength="1"
+                             VirtualizingPanel.ScrollUnit="Pixel" FocusVisualStyle="{x:Null}" IsEnabled="{Binding IsIdle}"
+                             SizeChanged="Gallery_SizeChanged" PreviewMouseRightButtonDown="Gallery_PreviewRightDown" KeyDown="Gallery_KeyDown"
+                             Visibility="{Binding HasCard, Converter={StaticResource BoolToVis}}">
+                        <ListBox.InputBindings>
+                            <KeyBinding Key="Delete" Command="{Binding DeleteSelectedCommand}"/>
+                            <KeyBinding Key="Enter" Command="{Binding OpenSelectedCommand}"/>
+                        </ListBox.InputBindings>
+                        <ListBox.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <vwp:VirtualizingWrapPanel SpacingMode="None" StretchItems="False"/>
+                            </ItemsPanelTemplate>
+                        </ListBox.ItemsPanel>
+                        <ListBox.ContextMenu>
+                            <ContextMenu>
+                                <MenuItem Header="Open" InputGestureText="Enter" Command="{Binding OpenSelectedCommand}" FontWeight="SemiBold"/>
+                                <MenuItem Header="{Binding EditHeader}" InputGestureText="E" Command="{Binding EditCommand}"/>
+                                <MenuItem Header="{Binding BatchHeader}" InputGestureText="B" Command="{Binding BatchCommand}"/>
+                                <MenuItem Header="{Binding QuickHeader}" ItemsSource="{Binding QuickLooks}" ItemContainerStyle="{StaticResource EntryItem}"/>
+                                <Separator/>
+                                <MenuItem Header="Copy to PC…" Command="{Binding CopyCommand}"/>
+                                <MenuItem Header="Show in File Explorer" Command="{Binding RevealCommand}"/>
+                                <MenuItem Header="Copy file path" Command="{Binding CopyPathCommand}"/>
+                                <Separator/>
+                                <MenuItem Header="Select all" InputGestureText="Ctrl+A" Command="{Binding SelectAllCommand}"/>
+                                <MenuItem Header="Select all photos" Command="{Binding SelectPhotosCommand}"/>
+                                <MenuItem Header="Select all videos" Command="{Binding SelectVideosCommand}"/>
+                                <MenuItem Header="Select same day" Command="{Binding SelectDayCommand}"/>
+                                <Separator/>
+                                <MenuItem Header="{Binding DeleteHeader}" InputGestureText="Del" Command="{Binding DeleteSelectedCommand}" Foreground="{DynamicResource DangerBrush}"/>
+                            </ContextMenu>
+                        </ListBox.ContextMenu>
+                        <ListBox.ItemContainerStyle>
+                            <Style TargetType="ListBoxItem">
+                                <Setter Property="Margin" Value="5"/>
+                                <Setter Property="Padding" Value="0"/>
+                                <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="ListBoxItem">
+                                            <Border x:Name="bd" Background="Transparent" CornerRadius="9" Padding="4">
+                                                <Grid>
+                                                    <ContentPresenter/>
+                                                    <Border x:Name="ring" CornerRadius="7" BorderThickness="2" BorderBrush="{DynamicResource AccentBrush}" Margin="-3,-3,-3,0"
+                                                            Height="{Binding TileHeight, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource PlusSix}}" VerticalAlignment="Top" Visibility="Collapsed"/>
+                                                    <Border x:Name="check" Width="18" Height="18" CornerRadius="9" Background="{DynamicResource AccentBrush}"
+                                                            HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,6,6,0" Visibility="Collapsed">
+                                                        <Path Data="M5 12l5 5 9-10" Stroke="{DynamicResource OnAccentBrush}" StrokeThickness="3" Width="10" Height="10" Stretch="Uniform"/>
+                                                    </Border>
+                                                </Grid>
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="bd" Property="Background" Value="{DynamicResource HoverBrush}"/></Trigger>
+                                                <Trigger Property="IsSelected" Value="True">
+                                                    <Setter TargetName="bd" Property="Background" Value="{DynamicResource RaisedBrush}"/>
+                                                    <Setter TargetName="ring" Property="Visibility" Value="Visible"/>
+                                                    <Setter TargetName="check" Property="Visibility" Value="Visible"/>
+                                                </Trigger>
+                                                <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/><Setter TargetName="bd" Property="BorderThickness" Value="1"/></Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                        </ListBox.ItemContainerStyle>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate DataType="vm:MediaItemViewModel">
+                                <StackPanel Width="{Binding TileWidth, RelativeSource={RelativeSource AncestorType=Window}}" Background="Transparent">
+                                    <StackPanel.InputBindings>
+                                        <MouseBinding Gesture="LeftDoubleClick" CommandParameter="{Binding}"
+                                                      Command="{Binding DataContext.OpenCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"/>
+                                    </StackPanel.InputBindings>
+                                    <!-- Contact-sheet tile: softly rounded print on a neutral mat. RoundedImage clips while drawing (no ImageBrush
+                                         per tile: that was most of the gallery's native memory). -->
+                                    <Border Height="{Binding TileHeight, RelativeSource={RelativeSource AncestorType=Window}}" Background="{DynamicResource ThumbBrush}" CornerRadius="5">
+                                        <Grid>
+                                            <local:RoundedImage Source="{Binding Thumbnail}" Stretch="Uniform" Radius="5" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="7" Background="#A6000000" CornerRadius="3" Padding="5,1">
+                                                <TextBlock Text="{Binding Badge}" FontSize="10" FontWeight="SemiBold">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Setter Property="Foreground" Value="{DynamicResource BadgeVideoBrush}"/>
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding BadgeKind}" Value="Raw"><Setter Property="Foreground" Value="{DynamicResource BadgeRawBrush}"/></DataTrigger>
+                                                                <DataTrigger Binding="{Binding BadgeKind}" Value="Jpg"><Setter Property="Foreground" Value="{DynamicResource BadgeJpgBrush}"/></DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                            </Border>
+                                            <Border Width="34" Height="34" CornerRadius="17" Background="#A6000000" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                    Visibility="{Binding IsVideo, Converter={StaticResource BoolToVis}}">
+                                                <Path Data="M8 5v14l11-7z" Fill="White" Width="14" Height="14" Stretch="Uniform" Margin="3,0,0,0"/>
+                                            </Border>
+                                        </Grid>
+                                    </Border>
+                                    <DockPanel Margin="4,7,4,2">
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding Time}" Foreground="{DynamicResource MutedBrush}" FontSize="12"/>
+                                        <TextBlock Text="{Binding Name}" FontWeight="Medium" Foreground="{DynamicResource TextBrush}"/>
+                                    </DockPanel>
+                                    <TextBlock Text="{Binding Size}" Margin="4,0,4,2" FontSize="11" Foreground="{DynamicResource MutedBrush}"/>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </Grid>
+            </DockPanel>
+        </Grid>
+    </DockPanel>
+</t:ChromeWindow>

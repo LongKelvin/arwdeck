@@ -1,9 +1,0 @@
-<Project Sdk="Microsoft.NET.Sdk">
-
-  <!-- Pure domain + imaging maths: no WPF, no ImageMagick, no UI. -->
-  <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
-    <RootNamespace>Darkslide.Core</RootNamespace>
-  </PropertyGroup>
-
-</Project>

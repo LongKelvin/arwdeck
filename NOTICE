@@ -1,4 +1,4 @@
-Darkslide
+ARW DECK
 Copyright 2026 Long Kelvin
 
 Licensed under the Apache License, Version 2.0, with the Commons Clause
@@ -10,9 +10,9 @@ other brand named in this project; names only describe the look approximated.
 Third-party content (keeps its own license, the Commons Clause does not apply):
 
 - Film emulation LUTs listed in the first table of
-  src/Darkslide.App/luts/SOURCES.md: by Pat David, via the HaldCLUT
+  src/ArwDeck.App/luts/SOURCES.md: by Pat David, via the HaldCLUT
   collection, licensed CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/).
   The converted .cube files stay under CC BY-SA 4.0.
-- Looks in src/Darkslide.App/luts/Sony Recipes are based on in-camera
+- Looks in src/ArwDeck.App/luts/Sony Recipes are based on in-camera
   settings shared for free by their authors (credited in SOURCES.md).
 - NuGet dependencies are distributed under their own licenses (see README).

@@ -1,0 +1,89 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using ArwDeck.Theming;
+
+namespace ArwDeck.Views;
+
+/// <summary>
+/// Gallery view. Everything app-related is in <see cref="MainViewModel"/>; what is left here is layout
+/// (tile size from the window width), opening menus, and Explorer-style right-click selection.
+/// </summary>
+public partial class MainWindow : ChromeWindow
+{
+    readonly MainViewModel _vm;
+
+    // Tile size: the slider sets a target, the window width decides the exact size. Bound from the item template.
+    public static readonly DependencyProperty TileWidthProperty = DependencyProperty.Register(nameof(TileWidth), typeof(double), typeof(MainWindow), new(184.0));
+    public static readonly DependencyProperty TileHeightProperty = DependencyProperty.Register(nameof(TileHeight), typeof(double), typeof(MainWindow), new(124.0));
+    public double TileWidth { get => (double)GetValue(TileWidthProperty); set => SetValue(TileWidthProperty, value); }
+    public double TileHeight { get => (double)GetValue(TileHeightProperty); set => SetValue(TileHeightProperty, value); }
+
+    public MainWindow(MainViewModel vm)
+    {
+        InitializeComponent();
+        DataContext = _vm = vm;
+        TitleSlots.Children.Clear();
+        Bar.LeftContent = CardChip;
+        Bar.CenterContent = FilterHost;
+        Loaded += (_, _) => vm.Start(Environment.GetCommandLineArgs().Skip(1).FirstOrDefault());
+        Closing += (_, _) => vm.Save();
+    }
+
+    void Zoom_Changed(object sender, RoutedPropertyChangedEventArgs<double> e) => LayoutTiles();
+    void Gallery_SizeChanged(object sender, SizeChangedEventArgs e) { if (e.WidthChanged) LayoutTiles(); }
+
+    /// <summary>
+    /// The slider sets a target size; tiles are then sized so whole columns fill the width exactly
+    /// (no ragged gap on the right, no stretched gutters), like a contact sheet.
+    /// </summary>
+    void LayoutTiles()
+    {
+        if (Gallery == null || ZoomSlider == null) return; // slider fires while the XAML is still loading
+        const double chrome = 18;          // container margin 5+5 + padding 4+4
+        const double scrollbarAndPad = 46; // gallery padding 16+16 + vertical scrollbar
+        double target = ZoomSlider.Value;
+        double avail = Gallery.ActualWidth - scrollbarAndPad;
+        if (avail <= 0) { TileWidth = target; TileHeight = Math.Round(target * 2 / 3); return; }
+        int cols = Math.Max(1, (int)Math.Round(avail / (target + chrome)));
+        double w = Math.Floor(avail / cols - chrome);
+        TileWidth = w;
+        TileHeight = Math.Round(w * 2 / 3);
+    }
+
+    void CardChip_Click(object sender, RoutedEventArgs e)
+    {
+        _vm.BuildCardMenu();
+        Open(CardMenu, CardChip);
+    }
+
+    void More_Click(object sender, RoutedEventArgs e) => Open(MoreBtn.ContextMenu, MoreBtn);
+
+    static void Open(ContextMenu menu, UIElement target)
+    {
+        menu.PlacementTarget = target;
+        menu.Placement = PlacementMode.Bottom;
+        menu.IsOpen = true;
+    }
+
+    /// <summary>Right-click on an unselected tile selects just that tile (Explorer behaviour).</summary>
+    void Gallery_PreviewRightDown(object sender, MouseButtonEventArgs e)
+    {
+        if (ItemsControl.ContainerFromElement(Gallery, (DependencyObject)e.OriginalSource) is not ListBoxItem container) return;
+        if (!container.IsSelected)
+        {
+            Gallery.UnselectAll();
+            container.IsSelected = true;
+        }
+        container.Focus();
+    }
+
+    /// <summary>Single-letter shortcuts (KeyBinding can't take a letter without a modifier).</summary>
+    void Gallery_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (Keyboard.Modifiers != ModifierKeys.None) return;
+        var cmd = e.Key switch { Key.E => _vm.EditCommand, Key.B => _vm.BatchCommand, _ => null };
+        if (cmd?.CanExecute(null) == true) { cmd.Execute(null); e.Handled = true; }
+    }
+}
