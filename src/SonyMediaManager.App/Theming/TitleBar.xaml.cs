@@ -75,7 +75,6 @@ public partial class TitleBar : UserControl
         ThemeService.ToggleLightDark();
     }
 
-    void Settings_Click(object sender, RoutedEventArgs e) => App.Get<IWindowService>().ShowSettings();
     void Min_Click(object sender, RoutedEventArgs e) { if (_window != null) _window.WindowState = WindowState.Minimized; }
     void Max_Click(object sender, RoutedEventArgs e)
     {

@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Input;
 using FluentDialogs;
 using FluentDialogs.Abstractions;
 using FluentDialogs.Enums;
@@ -6,19 +7,15 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace SonyMediaManager;
 
+/// <summary>Composition root: builds the service container and shows the main window.</summary>
 public partial class App : Application
 {
-    public static IServiceProvider Services { get; private set; } = null!;
-    public static IMessageBoxService Dialogs => Services.GetRequiredService<IMessageBoxService>();
-    public static IToastService Toasts => Services.GetRequiredService<IToastService>();
-
-    /// <summary>Service lookup for code not yet constructed by DI (windows/controls still being migrated).</summary>
-    public static T Get<T>() where T : notnull => Services.GetRequiredService<T>();
+    ServiceProvider? _services;
 
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
-        Services = new ServiceCollection()
+        var services = _services = new ServiceCollection()
             .AddFluentDialogs(o =>
             {
                 o.DefaultPreset = MessageBoxTheme.Dark;   // ThemeService switches it to match the app
@@ -28,9 +25,22 @@ public partial class App : Application
             .AddUiServices()
             .BuildServiceProvider();
 
-        Theming.ThemeService.Initialize(Get<ISettingsStore>()); // Safelight tokens + Fluent controls + FluentDialogs, follows Windows live
-        ThumbnailService.Start(Dispatcher, Get<ThumbnailCache>());
-        _ = Get<ILutLibrary>().GetAsync(); // parse the looks in the background while the gallery loads
-        Get<MainWindow>().Show();
+        // Safelight tokens + Fluent controls + FluentDialogs, follows Windows live
+        Theming.ThemeService.Initialize(services.GetRequiredService<ISettingsStore>(), services.GetRequiredService<IFluentDialogThemeService>());
+        ThumbnailService.Start(Dispatcher, services.GetRequiredService<ThumbnailCache>());
+        _ = services.GetRequiredService<ILutLibrary>().GetAsync(); // parse the looks in the background while the gallery loads
+
+        // Title-bar settings button, in every window
+        var windows = services.GetRequiredService<IWindowService>();
+        CommandManager.RegisterClassCommandBinding(typeof(Window),
+            new CommandBinding(AppCommands.OpenSettings, (_, _) => windows.ShowSettings()));
+
+        services.GetRequiredService<MainWindow>().Show();
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        _services?.Dispose();
+        base.OnExit(e);
     }
 }

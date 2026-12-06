@@ -2,7 +2,6 @@ using System.Windows;
 using System.Windows.Media;
 using FluentDialogs.Abstractions;
 using FluentDialogs.Enums;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Win32;
 
 namespace SonyMediaManager.Theming;
@@ -54,10 +53,12 @@ public static class ThemeService
     };
 
     static ISettingsStore _settings = null!;
+    static IFluentDialogThemeService? _dialogTheme;
 
-    public static void Initialize(ISettingsStore settings)
+    public static void Initialize(ISettingsStore settings, IFluentDialogThemeService dialogTheme)
     {
         _settings = settings;
+        _dialogTheme = dialogTheme;
         var s = settings.Current;
         if (LegacyAccents.TryGetValue(s.Accent, out var mapped)) s.Accent = mapped;
         SystemEvents.UserPreferenceChanged += (_, e) =>
@@ -114,9 +115,8 @@ public static class ThemeService
         // ---- FluentDialogs
         try
         {
-            var dialogs = App.Services.GetRequiredService<IFluentDialogThemeService>();
-            dialogs.ApplyPreset(IsDark ? MessageBoxTheme.Dark : MessageBoxTheme.Light);
-            dialogs.SetAccentColor(Accent);
+            _dialogTheme?.ApplyPreset(IsDark ? MessageBoxTheme.Dark : MessageBoxTheme.Light);
+            _dialogTheme?.SetAccentColor(Accent);
         }
         catch { /* dialogs fall back to their own theme */ }
 
