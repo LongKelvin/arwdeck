@@ -2,7 +2,7 @@
 // These are original, hand-tuned approximations written from scratch, not copies of any manufacturer's data.
 // Input is the camera's own rendered image (the a6400 Standard JPEG), so each look is a delta from Sony Standard.
 //
-//   dotnet run tools/lutgen/LutGen.cs            (from the repo root; writes into src/SonyMediaManager.App/luts)
+//   dotnet run tools/lutgen/LutGen.cs            (from the repo root; writes into src/Darkslide.App/luts)
 //
 // Pipeline per grid point: sRGB -> linear (exposure, white balance) -> sRGB with a soft highlight shoulder
 // -> per-hue tweaks (HSV) -> saturation / vibrance -> tone curve -> split toning -> fade. Monochrome looks use a
@@ -13,9 +13,9 @@ using System.Text;
 
 const int N = 33;
 var root = Directory.GetCurrentDirectory();
-while (!File.Exists(Path.Combine(root, "SonyMediaManager.sln")))
+while (!File.Exists(Path.Combine(root, "Darkslide.sln")))
     root = Path.GetDirectoryName(root) ?? throw new InvalidOperationException("Run from inside the repository.");
-var outDir = Path.Combine(root, "src", "SonyMediaManager.App", "luts");
+var outDir = Path.Combine(root, "src", "Darkslide.App", "luts");
 if (!Directory.Exists(outDir)) throw new DirectoryNotFoundException(outDir);
 
 // Hue centres (HSV degrees): red 0, skin 25, yellow 55, green 110, cyan 180, blue 220, purple 275, magenta 320.

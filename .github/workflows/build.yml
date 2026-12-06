@@ -13,4 +13,4 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '11.0.x'
-      - run: dotnet build SonyMediaManager.sln -c Release
+      - run: dotnet build Darkslide.sln -c Release
