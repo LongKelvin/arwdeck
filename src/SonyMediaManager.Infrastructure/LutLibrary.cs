@@ -18,17 +18,32 @@ public sealed class LutLibrary : ILutLibrary
 
     public event Action? Changed;
 
+    public const string UserCategory = "My looks";
+
     IReadOnlyList<CubeLut> LoadAll()
     {
         var list = new List<CubeLut>();
-        foreach (var f in new[] { BuiltInDir, UserDir }.Where(Directory.Exists).SelectMany(d => Directory.EnumerateFiles(d, "*.cube")))
+        foreach (var (dir, userDir) in new[] { (BuiltInDir, false), (UserDir, true) })
         {
-            try { list.Add(CubeLut.Load(f)); }
-            catch (Exception ex) { lock (_errors) _errors.Add($"{Path.GetFileName(f)}: {ex.Message}"); }
+            if (!Directory.Exists(dir)) continue;
+            foreach (var f in Directory.EnumerateFiles(dir, "*.cube", SearchOption.AllDirectories))
+            {
+                try
+                {
+                    var lut = CubeLut.Load(f);
+                    // Built-in looks: category = brand folder (luts\Fujifilm\velvia.cube). User looks are their own group.
+                    var folder = Path.GetRelativePath(dir, Path.GetDirectoryName(f)!).Split(Path.DirectorySeparatorChar)[0];
+                    lut.Category = userDir ? UserCategory : folder == "." ? "Other" : folder;
+                    list.Add(lut);
+                }
+                catch (Exception ex) { lock (_errors) _errors.Add($"{Path.GetFileName(f)}: {ex.Message}"); }
+            }
         }
-        // later (user) entries override built-ins with the same name
+        // later (user) entries override built-ins with the same name; "My looks" first, "Other" last, brands A–Z
         return list.GroupBy(l => l.Name, StringComparer.CurrentCultureIgnoreCase).Select(g => g.Last())
-                   .OrderBy(l => l.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+                   .OrderBy(l => l.Category == UserCategory ? 0 : l.Category == "Other" ? 2 : 1)
+                   .ThenBy(l => l.Category, StringComparer.CurrentCultureIgnoreCase)
+                   .ThenBy(l => l.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
     }
 
     public async Task<int> AddAsync(IEnumerable<string> files, Func<string, Exception, Task> onError)

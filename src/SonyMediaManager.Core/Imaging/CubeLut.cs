@@ -10,6 +10,8 @@ public sealed class CubeLut
 {
     public string Name { get; }
     public string Path { get; }
+    /// <summary>Brand / family the look belongs to ("Fujifilm", "Leica", "My looks"…), set by the library from its folder.</summary>
+    public string Category { get; set; } = "Other";
     public int Size { get; }
     /// <summary>RGB triples, index = ((b * N + g) * N + r) * 3.</summary>
     public float[] Table { get; }

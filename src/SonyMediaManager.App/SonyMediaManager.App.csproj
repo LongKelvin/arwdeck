@@ -29,8 +29,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- Looks from sony-a6400-camset (a6400-lut-app\luts), shipped next to the exe -->
-    <None Include="luts\*.cube" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <!-- Built-in looks, one folder per brand (luts\<Brand>\*.cube) + their sources/licences, shipped next to the exe -->
+    <None Include="luts\**\*.cube;luts\*.md" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>
