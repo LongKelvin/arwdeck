@@ -1,9 +1,9 @@
 # Dev build for local testing (no installer). Examples:
-#   .\dev.ps1                  Debug build, then run the app
-#   .\dev.ps1 -Release         Release build, then run (closer to what ships, faster)
-#   .\dev.ps1 -NoRun           build only
-#   .\dev.ps1 -Clean           clean first (stale bin/obj)
-#   .\dev.ps1 -- D:\           anything after -- is passed to the app (e.g. a card folder to open)
+#   .\dev_build.ps1                  Debug build, then run the app
+#   .\dev_build.ps1 -Release         Release build, then run (closer to what ships, faster)
+#   .\dev_build.ps1 -NoRun           build only
+#   .\dev_build.ps1 -Clean           clean first (stale bin/obj)
+#   .\dev_build.ps1 -- D:\           anything after -- is passed to the app (e.g. a card folder to open)
 param(
     [switch]$Release,
     [switch]$NoRun,
