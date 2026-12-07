@@ -25,6 +25,24 @@ public interface IPromptBank
     IReadOnlyList<PromptSet> Get(string category);
 }
 
+/// <summary>
+/// Per-photo data kept between sessions, keyed by <see cref="PhotoIdentity"/>: analysis results (a cache, safe to clear) and the
+/// edit recipe (the user's work). Nothing is ever written to the card. Thread-safe.
+/// </summary>
+public interface IAnalysisStore
+{
+    PhotoFeatures? GetFeatures(string id);
+    void PutFeatures(string id, PhotoFeatures features);
+    /// <summary>Saved edit recipe, or null when the photo has none.</summary>
+    EditSettings? GetEdit(string id);
+    /// <summary>Saves the recipe; null or a default recipe removes it.</summary>
+    void PutEdit(string id, EditSettings? settings);
+    /// <summary>Size of the analysis cache (edits are not counted: they are not a cache).</summary>
+    (long Bytes, int Photos) MeasureFeatures();
+    /// <summary>Drops the analysis cache; saved edits stay.</summary>
+    void ClearFeatures();
+}
+
 public static class PromptCategories
 {
     /// <summary>Filter topics (season, subject).</summary>
