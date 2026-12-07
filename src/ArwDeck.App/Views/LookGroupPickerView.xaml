@@ -14,7 +14,7 @@
     </UserControl.Resources>
     <StackPanel>
         <TextBlock Text="Group name" FontSize="12" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,4"/>
-        <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" MaxLength="40" AutomationProperties.Name="Group name"/>
+        <TextBox x:Name="NameBox" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" MaxLength="40" AutomationProperties.Name="Group name"/>
         <TextBlock Text="Your groups" FontSize="12" Foreground="{DynamicResource MutedBrush}" Margin="0,14,0,6"/>
         <ItemsControl ItemsSource="{Binding Existing}">
             <ItemsControl.ItemsPanel>
