@@ -59,7 +59,7 @@ public sealed class EditSettings
 /// </summary>
 public static class ColorEngine
 {
-    static readonly float[] SrgbToLinear = Enumerable.Range(0, 256).Select(i =>
+    internal static readonly float[] SrgbToLinear = Enumerable.Range(0, 256).Select(i =>
     {
         double c = i / 255.0;
         return (float)(c <= 0.04045 ? c / 12.92 : Math.Pow((c + 0.055) / 1.055, 2.4));
