@@ -12,6 +12,8 @@ public sealed class AppSettings
     public bool UseWindowsAccent { get; set; }
     public string Accent { get; set; } = DefaultAccent;
     public double TileSize { get; set; } = 184;
+    /// <summary>Look group the editor opens on (a group name); null = all looks.</summary>
+    public string? DefaultLookGroup { get; set; }
     /// <summary>Last used export options, shared by the editor, batch looks and Quick export.</summary>
     public ExportOptions Export { get; set; } = new();
 }

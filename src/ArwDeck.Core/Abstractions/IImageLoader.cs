@@ -25,8 +25,14 @@ public interface ILutLibrary
     Task<IReadOnlyList<CubeLut>> GetAsync();
     IReadOnlyList<string> Errors { get; }
     event Action? Changed;
-    /// <summary>Validates, copies into the user folder and reloads. Returns the number added.</summary>
-    Task<int> AddAsync(IEnumerable<string> files, Func<string, Exception, Task> onError);
+    /// <summary>Folder of the user's own looks (one subfolder per group); created on first use.</summary>
+    string UserFolder { get; }
+    /// <summary>Validates, copies into the user folder (into group <paramref name="group"/>, empty = "My looks") and reloads. Returns the number added.</summary>
+    Task<int> AddAsync(IEnumerable<string> files, string group, Func<string, Exception, Task> onError);
+    /// <summary>Names of the user's own groups, "My looks" first when it has looks.</summary>
+    Task<IReadOnlyList<string>> GetUserGroupsAsync();
+    /// <summary>Rescans the built-in and user folders (after adding files in Explorer).</summary>
+    Task ReloadAsync();
 }
 
 public static class LutLookup
