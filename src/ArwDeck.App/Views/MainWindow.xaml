@@ -28,6 +28,32 @@
                 </CollectionViewSource.GroupDescriptions>
             </CollectionViewSource>
 
+            <!-- Topic chip in the sidebar: one radio group with "All" -->
+            <Style x:Key="TopicChip" TargetType="RadioButton">
+                <Setter Property="GroupName" Value="topic"/>
+                <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+                <Setter Property="Margin" Value="0,0,6,6"/>
+                <Setter Property="Cursor" Value="Hand"/>
+                <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="RadioButton">
+                            <Border x:Name="bd" CornerRadius="12" Padding="10,3" BorderThickness="1" BorderBrush="{DynamicResource LineBrush}" Background="Transparent">
+                                <ContentPresenter VerticalAlignment="Center"/>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="bd" Property="Background" Value="{DynamicResource HoverBrush}"/></Trigger>
+                                <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/></Trigger>
+                                <Trigger Property="IsChecked" Value="True">
+                                    <Setter TargetName="bd" Property="Background" Value="{DynamicResource AccentSoftBrush}"/>
+                                    <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
             <!-- Data-driven menu entries (card picker, quick looks) -->
             <Style x:Key="EntryItem" TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
                 <Setter Property="Header" Value="{Binding Header}"/>
@@ -133,6 +159,41 @@
                                            Typography.NumeralAlignment="Tabular"/>
                             </Grid>
                         </RadioButton>
+                        <!-- Topics (on-device AI) -->
+                        <DockPanel Margin="0,20,0,0">
+                            <Button DockPanel.Dock="Right" Content="Find topics" Style="{StaticResource Ghost}" FontSize="11.5" MinHeight="22" Padding="6,0"
+                                    Foreground="{DynamicResource AccentBrush}" Command="{Binding FindTopicsCommand}"
+                                    ToolTip="Tags every photo by season and subject, on this PC"/>
+                            <TextBlock Text="Topics" Style="{StaticResource SectionLabel}" Margin="10,0,0,0" VerticalAlignment="Center"/>
+                        </DockPanel>
+                        <WrapPanel Margin="8,8,0,0" Visibility="{Binding HasTopics, Converter={StaticResource BoolToVis}}">
+                            <RadioButton Style="{StaticResource TopicChip}" IsChecked="{Binding IsAllTopics}">
+                                <TextBlock Text="All" FontSize="12"/>
+                            </RadioButton>
+                        </WrapPanel>
+                        <ItemsControl ItemsSource="{Binding Topics}" Margin="8,0,0,0" MaxHeight="150">
+                            <ItemsControl.Template>
+                                <ControlTemplate TargetType="ItemsControl">
+                                    <ScrollViewer VerticalScrollBarVisibility="Auto"><ItemsPresenter/></ScrollViewer>
+                                </ControlTemplate>
+                            </ItemsControl.Template>
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="vm:TopicViewModel">
+                                    <RadioButton Style="{StaticResource TopicChip}" IsChecked="{Binding IsSelected}">
+                                        <TextBlock FontSize="12">
+                                            <Run Text="{Binding Label, Mode=OneWay}"/>
+                                            <Run Text="{Binding Count, Mode=OneWay}" Foreground="{DynamicResource MutedBrush}"/>
+                                        </TextBlock>
+                                    </RadioButton>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Text="{Binding TopicsNote}" TextWrapping="Wrap" FontSize="11.5" Margin="10,2,6,0" Foreground="{DynamicResource MutedBrush}"
+                                   Visibility="{Binding TopicsNote, Converter={StaticResource BoolToVis}}"/>
+
                         <TextBlock Text="Shooting days" Style="{StaticResource SectionLabel}" Margin="10,20,0,0"/>
                     </StackPanel>
                     <ScrollViewer VerticalScrollBarVisibility="Auto">
@@ -176,8 +237,13 @@
                         <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
                             <Button Style="{StaticResource Tool}" Tag="&#xE70F;" Content="Edit" Command="{Binding EditCommand}"
                                     ToolTip="Edit each selected photo (E)"/>
+                            <Button Style="{StaticResource Tool}" Tag="&#xE945;" Content="Auto edit" Command="{Binding AutoEditPhotosCommand}" Margin="6,0,0,0"
+                                    ToolTip="Opens the selected photos with exposure, tone and a look for their scene already set, to review and export"/>
                             <Button Style="{StaticResource ToolPrimary}" Tag="&#xE790;" Content="Batch look" Command="{Binding BatchCommand}" Margin="6,0,0,0"
                                     ToolTip="One look on all selected photos, then export (B)"/>
+                            <Rectangle Style="{StaticResource ToolSeparator}"/>
+                            <Button Style="{StaticResource Tool}" Tag="&#xE8B3;" Content="Duplicates" Command="{Binding FindDuplicatesCommand}"
+                                    ToolTip="Find near-duplicates (bursts, retakes) in the selection or the photos shown, and pick the best of each"/>
                             <Rectangle Style="{StaticResource ToolSeparator}"/>
                             <Button Style="{StaticResource Tool}" Tag="&#xE896;" Content="Copy to PC" Command="{Binding CopyCommand}"
                                     ToolTip="Copy the original files to a folder"/>
@@ -263,6 +329,8 @@
                                 <MenuItem Header="{Binding EditHeader}" InputGestureText="E" Command="{Binding EditCommand}"/>
                                 <MenuItem Header="{Binding BatchHeader}" InputGestureText="B" Command="{Binding BatchCommand}"/>
                                 <MenuItem Header="{Binding QuickHeader}" ItemsSource="{Binding QuickLooks}" ItemContainerStyle="{StaticResource EntryItem}"/>
+                                <MenuItem Header="{Binding AutoHeader}" Command="{Binding AutoEditPhotosCommand}"/>
+                                <MenuItem Header="{Binding DuplicatesHeader}" Command="{Binding FindDuplicatesCommand}"/>
                                 <Separator/>
                                 <MenuItem Header="Copy to PC…" Command="{Binding CopyCommand}"/>
                                 <MenuItem Header="Show in File Explorer" Command="{Binding RevealCommand}"/>

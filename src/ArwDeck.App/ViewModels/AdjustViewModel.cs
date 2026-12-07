@@ -151,6 +151,27 @@ public sealed partial class AdjustViewModel : ObservableObject, IDisposable
     [ObservableProperty] LookViewModel? _selectedLook;
     [ObservableProperty] string _sourceNote = "";
 
+    // ------------------------------------------------------------ auto (the editor does the work)
+
+    /// <summary>Raised by the Auto button; the editor analyses the photo and applies the result.</summary>
+    public event Func<Task>? AutoRequested;
+    /// <summary>What the last auto edit found ("Auto: Portrait (93%) · look …"); cleared when the photo changes.</summary>
+    [ObservableProperty] string? _autoText;
+    [ObservableProperty, NotifyCanExecuteChangedFor(nameof(AutoCommand))] bool _isAutoRunning;
+
+    [RelayCommand(CanExecute = nameof(CanAuto))]
+    async Task Auto()
+    {
+        if (AutoRequested == null) return;
+        IsAutoRunning = true;
+        try { await AutoRequested(); }
+        finally { IsAutoRunning = false; }
+    }
+    bool CanAuto() => !IsAutoRunning;
+
+    /// <summary>All looks, once they are parsed (auto edit needs them to pick one).</summary>
+    public Task<IReadOnlyList<CubeLut>> LutsAsync() => _lutLibrary.GetAsync();
+
     internal void RaiseChanged(bool reload) { if (!_suppress) Changed?.Invoke(reload); }
 
     /// <summary>Shows (and from now on edits) the given settings object.</summary>

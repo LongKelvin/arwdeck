@@ -141,6 +141,24 @@
                             Command="{Binding ReloadLooksCommand}" ToolTip="After adding or moving files in Explorer"/>
                 </StackPanel>
 
+                <TextBlock Text="On-device AI" FontSize="15" FontWeight="SemiBold" Margin="0,28,0,6"/>
+                <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,8" LineHeight="18">
+                    Powers Find duplicates, Topics and Auto edit. Runs entirely on this PC: no photo, and nothing about it, leaves your computer.
+                </TextBlock>
+                <TextBlock Text="{Binding AiStatusText}" TextWrapping="Wrap" Margin="0,0,0,10"/>
+                <CheckBox Content="Use the graphics card when available (faster; takes effect after a restart)" IsChecked="{Binding UseGpu}"/>
+                <DockPanel Margin="0,14,0,0">
+                    <TextBlock DockPanel.Dock="Right" Text="{Binding TopicThresholdText}" Foreground="{DynamicResource MutedBrush}" Width="44" TextAlignment="Right"/>
+                    <TextBlock Text="Topic confidence" VerticalAlignment="Center" Width="140"/>
+                    <Slider Minimum="0.05" Maximum="0.6" SmallChange="0.05" LargeChange="0.1" Value="{Binding TopicThreshold}" Margin="8,0"
+                            IsSnapToTickEnabled="True" TickFrequency="0.05" AutomationProperties.Name="Topic confidence"
+                            ToolTip="Higher: fewer, surer topic tags. Applies the next time topics are found or a card is opened."/>
+                </DockPanel>
+                <DockPanel Margin="0,14,0,0">
+                    <Button DockPanel.Dock="Right" Content="Clear analysis" Command="{Binding ClearAnalysisCommand}"/>
+                    <TextBlock Text="{Binding AnalysisCacheText}" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,12,0"/>
+                </DockPanel>
+
                 <TextBlock Text="Thumbnail cache" FontSize="15" FontWeight="SemiBold" Margin="0,28,0,8"/>
                 <DockPanel>
                     <Button DockPanel.Dock="Right" Content="Clear cache" Command="{Binding ClearCacheCommand}"/>

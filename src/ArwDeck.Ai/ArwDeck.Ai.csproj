@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- On-device AI (ONNX Runtime): CLIP image / text embeddings. The only project that carries the ONNX Runtime native libraries. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>ArwDeck.Ai</RootNamespace>
+    <!-- The package's own copy only runs for x64 platform builds and not for referencing projects; DirectML.dll is copied below instead. -->
+    <Microsoft_AI_DirectML_SkipLibraryCopy>true</Microsoft_AI_DirectML_SkipLibraryCopy>
+    <Microsoft_AI_DirectML_SkipDebugLayerCopy>true</Microsoft_AI_DirectML_SkipDebugLayerCopy>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Prompt text embeddings (tools\promptgen), shipped next to the exe. The model files come from tools\fetch-models.ps1. -->
+    <None Include="Prompts\clip-prompts.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <!--
+      The DirectML version ONNX Runtime was built against, next to onnxruntime.dll. Without it onnxruntime.dll falls back to the
+      DirectML.dll in System32, whose version depends on the Windows build. A single-file publish bundles it with the other native
+      libraries and extracts both to one folder (checked: the process loads 1.15.4 from there).
+    -->
+    <None Include="$(PkgMicrosoft_AI_DirectML)\bin\x64-win\DirectML.dll" Link="DirectML.dll" Visible="false"
+          CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ArwDeck.Core\ArwDeck.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="11.0.0" />
+    <PackageReference Include="Microsoft.ML.OnnxRuntime.DirectML" Version="1.24.4" />
+    <!-- Pinned to the version Microsoft.ML.OnnxRuntime.DirectML depends on; referenced directly for its path ($(PkgMicrosoft_AI_DirectML)). -->
+    <PackageReference Include="Microsoft.AI.DirectML" Version="1.15.4" GeneratePathProperty="true" />
+  </ItemGroup>
+
+</Project>

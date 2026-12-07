@@ -21,6 +21,8 @@ public sealed class MediaItemViewModel : INotifyPropertyChanged
         _ => BadgeKinds.Video,
     };
     public bool IsVideo => Item.Kind != MediaKind.Photo;
+    /// <summary>Topic tags from the last analysis (empty until analysed).</summary>
+    public IReadOnlyList<string> Topics { get; set; } = [];
     public string Info => $"{Item.Taken:yyyy-MM-dd HH:mm} · {ByteSize.Format(Item.TotalBytes)}";
     public string Time => Item.Taken.ToString("HH:mm");
     public string Size => $"{Item.Taken:MMM d} · {ByteSize.Format(Item.TotalBytes)}";

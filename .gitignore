@@ -7,3 +7,6 @@ dist-*/
 .vs/
 *.part
 installer/output/
+
+# AI models (downloaded by tools/fetch-models.ps1, shipped by the installer)
+models/

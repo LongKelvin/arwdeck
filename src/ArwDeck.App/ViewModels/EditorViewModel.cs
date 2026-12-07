@@ -34,6 +34,9 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     readonly IDialogService _dialogs;
     readonly IToastService _toasts;
     readonly ExportCoordinator _export;
+    readonly PhotoAnalyzer _analyzer;
+    readonly IPromptBank _prompts;
+    readonly IAnalysisStore _store;
 
     PixelImage? _base;            // upright preview-size pixels of the current photo (rotated), unedited
     PixelImage? _view;            // _base with flip (and crop, unless the crop box is being edited): what the colour engine renders
@@ -44,15 +47,18 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     bool _rendering, _renderPending;
     CancellationTokenSource? _loadCts;
 
-    public EditorViewModel(AdjustViewModel adjust, IImageLoader loader, IDialogService dialogs, IToastService toasts, ExportCoordinator export)
+    public EditorViewModel(AdjustViewModel adjust, IImageLoader loader, IDialogService dialogs, IToastService toasts, ExportCoordinator export,
+                           PhotoAnalyzer analyzer, IPromptBank prompts, IAnalysisStore store)
     {
         Adjust = adjust; _loader = loader; _dialogs = dialogs; _toasts = toasts; _export = export;
+        _analyzer = analyzer; _prompts = prompts; _store = store;
         adjust.Changed += reload =>
         {
             if (Current == null) return;
             if (IsBatch) foreach (var x in Strip) x.Touch(); else Current.Touch();
             if (reload) _ = LoadBaseAsync(); else RequestRender();
         };
+        adjust.AutoRequested += AutoCurrentAsync;
     }
 
     public AdjustViewModel Adjust { get; }
@@ -87,16 +93,45 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     public string ExportAllText => IsBatch ? $"Apply to {Strip.Count} photos and export…"
         : Strip.Count == 1 ? "Export photo…" : $"Export all {Strip.Count} photos…";
 
-    /// <param name="batch">Batch mode: one shared look for every photo (browse the strip to check it on different shots).</param>
+    /// <param name="batch">Batch mode: one shared look for every photo (browse the strip to check it on different shots).
+    /// Per-photo mode opens each photo with its saved recipe and saves it again (batch looks are not saved per photo).</param>
     public void Load(IEnumerable<MediaItemViewModel> photos, MediaItemViewModel? start, bool batch)
     {
         IsBatch = batch;
         var shared = new EditSettings();
-        foreach (var vm in photos) Strip.Add(new StripEntryViewModel(vm, batch ? shared : new EditSettings()));
+        foreach (var vm in photos) Strip.Add(new StripEntryViewModel(vm, batch ? shared : Saved(vm) ?? new EditSettings()));
         Current = Strip.FirstOrDefault(e => e.Vm == start) ?? Strip.FirstOrDefault();
     }
 
-    public void Dispose() { _loadCts?.Cancel(); Adjust.Dispose(); }
+    public void Dispose()
+    {
+        _loadCts?.Cancel();
+        _autoCts?.Cancel();
+        foreach (var e in Strip) Persist(e);
+        Adjust.Dispose();
+    }
+
+    // ---------------------------------------------------------------- saved edits
+
+    EditSettings? Saved(MediaItemViewModel vm)
+    {
+        try { return _store.GetEdit(PhotoIdentity.Of(vm.Item)); }
+        catch (Exception) { return null; } // an unreadable store must never stop the editor
+    }
+
+    /// <summary>Saves a photo's recipe (a reset one is removed). Batch looks are shared, not per photo: not saved.</summary>
+    void Persist(StripEntryViewModel e)
+    {
+        if (IsBatch) return;
+        try { _store.PutEdit(PhotoIdentity.Of(e.Vm.Item), e.Settings); }
+        catch (Exception) { }
+    }
+
+    partial void OnCurrentChanged(StripEntryViewModel? oldValue, StripEntryViewModel? newValue)
+    {
+        if (oldValue != null) Persist(oldValue);
+        Adjust.AutoText = null;
+    }
 
     partial void OnCurrentChanged(StripEntryViewModel? value)
     {
@@ -393,4 +428,88 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     }
 
     ExportJob Job(StripEntryViewModel e) => new(e.Vm.Item, e.Settings.Clone(), Adjust.Luts.Find(e.Settings.LutPath));
+
+    // ---------------------------------------------------------------- auto edit
+
+    const int AutoSide = 1024; // enough for the histogram; the scene comes from the cached embedding when there is one
+
+    /// <summary>Tone from the pixels the photo will be edited from (its source, rotation, flip and crop); scene from CLIP.</summary>
+    AutoEditResult Suggest(MediaItem item, PixelImage toneSource, IReadOnlyList<CubeLut> luts, CancellationToken ct)
+    {
+        var tone = ToneStats.Measure(toneSource);
+        float[]? embedding = null;
+        var embedder = _analyzer.Embedder;
+        if (embedder.IsAvailable)
+            embedding = _analyzer.Cached(item) is { } f && f.HasEmbedding(embedder.ModelId) ? f.Embedding : embedder.Embed(toneSource, ct);
+        return AutoEdit.Suggest(tone, embedding, _prompts.Get(PromptCategories.Scene), luts);
+    }
+
+    void ApplyAuto(StripEntryViewModel entry, AutoEditResult r)
+    {
+        r.ApplyTo(entry.Settings);
+        if (IsBatch) foreach (var x in Strip) x.Touch(); else entry.Touch();
+        Persist(entry);
+        if (entry != Current) return;
+        Adjust.Bind(entry.Settings, entry.Vm.Item.HasRaw, entry.Vm.Item.HasJpeg);
+        Adjust.AutoText = r.Describe();
+        RequestRender();
+    }
+
+    /// <summary>The Auto button: the photo on screen (in batch mode the shared look, judged on this photo).</summary>
+    async Task AutoCurrentAsync()
+    {
+        if (Current is not { } entry || _view is not { } view) return;
+        try
+        {
+            var luts = await Adjust.LutsAsync();
+            var r = await Task.Run(() => Suggest(entry.Vm.Item, view, luts, CancellationToken.None));
+            if (entry == Current) ApplyAuto(entry, r);
+        }
+        catch (Exception ex) { await _dialogs.ErrorAsync("Auto edit failed.", ex); }
+    }
+
+    CancellationTokenSource? _autoCts;
+
+    /// <summary>
+    /// "Auto edit" from the gallery: every photo in the strip gets its own auto settings, behind a cancellable progress
+    /// dialog. Photos finished before a cancel keep theirs. Each is then reviewed and tweaked like any edit.
+    /// </summary>
+    public async Task AutoEditAllAsync()
+    {
+        if (IsBatch || Strip.Count <= 1) { await AutoCurrentAsync(); return; }
+        var entries = Strip.ToList();
+        var luts = await Adjust.LutsAsync();
+        var dlg = await _dialogs.ShowProgressAsync($"Auto editing {entries.Count} photos", $"0 of {entries.Count}", cancellable: true);
+        _autoCts = CancellationTokenSource.CreateLinkedTokenSource(dlg.CancellationToken);
+        var ct = _autoCts.Token;
+        int shown = 0, edited = 0, failed = 0; // shown: UI thread; edited / failed: counted by the workers
+        var progress = new Progress<(StripEntryViewModel Entry, AutoEditResult? Result)>(p =>
+        {
+            if (p.Result != null) ApplyAuto(p.Entry, p.Result);
+            shown++;
+            dlg.Report(shown * 100.0 / entries.Count, $"{shown} of {entries.Count}");
+        });
+        IProgress<(StripEntryViewModel, AutoEditResult?)> report = progress;
+        try
+        {
+            await Task.Run(() => Parallel.ForEach(entries, new ParallelOptions { MaxDegreeOfParallelism = 2, CancellationToken = ct }, e =>
+            {
+                try
+                {
+                    var s = e.Settings.Clone();
+                    var img = _loader.Load(e.Vm.Item, s, AutoSide, ct).WithGeometry(s);
+                    report.Report((e, Suggest(e.Vm.Item, img, luts, ct)));
+                    Interlocked.Increment(ref edited);
+                }
+                catch (OperationCanceledException) { throw; }
+                catch (Exception) { Interlocked.Increment(ref failed); report.Report((e, null)); }
+            }), ct);
+        }
+        catch (OperationCanceledException) { }
+        finally { await dlg.CloseAsync(); }
+
+        var msg = $"{edited} photo(s) auto edited" + (failed > 0 ? $", {failed} couldn't be read" : "") +
+                  (ct.IsCancellationRequested ? " (stopped)" : "") + ". Review each one; Reset (Ctrl+0) undoes a photo.";
+        _toasts.ShowSuccess(msg, "Auto edit");
+    }
 }

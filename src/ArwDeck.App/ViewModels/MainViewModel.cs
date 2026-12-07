@@ -21,6 +21,13 @@ public sealed class DayViewModel(DateTime date, int count, Action<OptionViewMode
     public string Long => Date.ToString("D");
 }
 
+/// <summary>One topic chip in the sidebar (e.g. "Winter 42").</summary>
+public sealed class TopicViewModel(string label, int count, Action<OptionViewModel> picked) : OptionViewModel(picked)
+{
+    public string Label { get; } = label;
+    public int Count { get; } = count;
+}
+
 /// <summary>The gallery window: card / folder, day + kind filters, selection, and every action on the selection.</summary>
 public sealed partial class MainViewModel : ObservableObject
 {
@@ -36,6 +43,8 @@ public sealed partial class MainViewModel : ObservableObject
     readonly ExportCoordinator _export;
     readonly FileCopier _copier;
     readonly ThumbnailService _thumbs;
+    readonly PhotoAnalyzer _analyzer;
+    readonly IPromptBank _prompts;
 
     List<MediaItemViewModel> _all = new();
     int _photoCount, _videoCount;
@@ -45,10 +54,11 @@ public sealed partial class MainViewModel : ObservableObject
 
     public MainViewModel(IDialogService dialogs, IToastService toasts, IWindowService windows, IShellService shell, IDriveMonitor drives,
                          ILutLibrary luts, ISettingsStore settings, ExportCoordinator export, FileCopier copier,
-                         ThumbnailService thumbs)
+                         ThumbnailService thumbs, PhotoAnalyzer analyzer, IPromptBank prompts)
     {
         _dialogs = dialogs; _toasts = toasts; _windows = windows; _shell = shell; _drives = drives;
         _luts = luts; _settings = settings; _export = export; _copier = copier; _thumbs = thumbs;
+        _analyzer = analyzer; _prompts = prompts;
         _tileSize = settings.Current.TileSize;
         Selection.Changed += OnSelectionChanged;
         drives.DrivesChanged += OnDrivesChanged;
@@ -81,6 +91,19 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty] string _statusText = "";
     [ObservableProperty] string? _bannerText;
 
+    // Topics (on-device AI): chips in the sidebar once photos have been analysed
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasTopics))] IReadOnlyList<TopicViewModel> _topics = [];
+    public bool HasTopics => Topics.Count > 0;
+    [ObservableProperty] bool _isAllTopics = true;
+    [ObservableProperty] string _topicsNote = "Tag photos by season and subject (on this PC, nothing is uploaded).";
+    partial void OnIsAllTopicsChanged(bool value)
+    {
+        if (!value) return;
+        foreach (var t in Topics) t.Set(false);
+        ApplyFilter();
+    }
+    string? SelectedTopic => Topics.FirstOrDefault(t => t.IsSelected)?.Label;
+
     [ObservableProperty] IReadOnlyList<MenuEntryViewModel> _cardMenu = [];
     [ObservableProperty] IReadOnlyList<MenuEntryViewModel> _quickLooks = [];
 
@@ -102,6 +125,8 @@ public sealed partial class MainViewModel : ObservableObject
     public string BatchHeader => PhotoSelectionCount is var n and > 1 ? $"Batch look / LUT on {n} photos…" : "Batch look / LUT…";
     public string QuickHeader => PhotoSelectionCount is var n and > 1 ? $"Quick export {n} photos with look" : "Quick export with look";
     public string DeleteHeader => Selection.Count > 0 ? $"Delete {Selection.Count} item(s)…" : "Delete…";
+    public string AutoHeader => PhotoSelectionCount is var n and > 1 ? $"Auto edit {n} photos…" : "Auto edit…";
+    public string DuplicatesHeader => PhotoSelectionCount >= 2 ? $"Find duplicates in {PhotoSelectionCount} photos…" : "Find duplicates…";
 
     partial void OnTileSizeChanged(double value) => _settings.Current.TileSize = Math.Round(value);
     partial void OnKindChanged(KindFilter value) => ApplyFilter();
@@ -199,6 +224,8 @@ public sealed partial class MainViewModel : ObservableObject
         Days = [];
         AllCount = 0;
         IsAllDays = true;
+        Topics = [];
+        IsAllTopics = true;
         Items = new();
         IsLoading = root != null;
         RefreshCommands();
@@ -246,6 +273,7 @@ public sealed partial class MainViewModel : ObservableObject
             Days = days.Select(d => new DayViewModel(d.Item1, d.Item2, _ => { IsAllDays = false; ApplyFilter(); })).ToList();
             ApplyFilter(progressive: true);
             IsLoading = false;
+            _ = LoadCachedTopicsAsync(all, ct);
         }
         catch (OperationCanceledException) { }       // superseded by a newer load, which owns the state now
         catch (Exception ex)
@@ -292,6 +320,7 @@ public sealed partial class MainViewModel : ObservableObject
         if (Kind == KindFilter.Photos) q = q.Where(v => v.Item.Kind == MediaKind.Photo);
         else if (Kind == KindFilter.Videos) q = q.Where(v => v.Item.Kind != MediaKind.Photo);
         if (SelectedDay is { } day) q = q.Where(v => v.Item.Taken.Date == day);
+        if (SelectedTopic is { } topic) q = q.Where(v => v.Topics.Contains(topic));
         var list = q.ToList();
 
         if (progressive && list.Count > FirstChunk)
@@ -331,6 +360,7 @@ public sealed partial class MainViewModel : ObservableObject
         RefreshCommands();
         OnPropertyChanged(nameof(EditHeader)); OnPropertyChanged(nameof(BatchHeader));
         OnPropertyChanged(nameof(QuickHeader)); OnPropertyChanged(nameof(DeleteHeader));
+        OnPropertyChanged(nameof(AutoHeader)); OnPropertyChanged(nameof(DuplicatesHeader));
     }
 
     void UpdateStatus()
@@ -346,7 +376,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
         else
         {
-            SelectionTitle = SelectedDay is { } d ? d.ToString("MMMM d, yyyy") : "All days";
+            SelectionTitle = (SelectedDay is { } d ? d.ToString("MMMM d, yyyy") : "All days") + (SelectedTopic is { } t ? $" · {t}" : "");
             SelectionSubtitle = $"{(_populating ? _populateTotal : Items.Count):N0} items";
         }
         StatusText = _populating
@@ -357,7 +387,8 @@ public sealed partial class MainViewModel : ObservableObject
     void RefreshCommands()
     {
         foreach (var c in new IRelayCommand[] { DeleteSelectedCommand, DeleteAllCommand, CopyCommand, EjectCommand, EditCommand, BatchCommand,
-                                                QuickExportCommand, OpenSelectedCommand, RevealCommand, CopyPathCommand, SelectDayCommand })
+                                                QuickExportCommand, OpenSelectedCommand, RevealCommand, CopyPathCommand, SelectDayCommand,
+                                                AutoEditPhotosCommand, FindDuplicatesCommand, FindTopicsCommand })
             c.NotifyCanExecuteChanged();
     }
 
@@ -434,6 +465,116 @@ public sealed partial class MainViewModel : ObservableObject
         await _export.RunAsync(jobs, o);
     }
     bool CanQuickExport(CubeLut? _) => CanActOnPhotos();
+
+    // ------------------------------------------------------------ on-device AI: auto edit, duplicates, topics
+
+    /// <summary>Opens the editor with every selected photo auto edited (each its own settings, ready to review).</summary>
+    [RelayCommand(CanExecute = nameof(CanActOnPhotos))]
+    void AutoEditPhotos() => _windows.ShowEditor(SelectedPhotos, Selection.Items.FirstOrDefault(), batch: false, auto: true);
+
+    bool CanAnalyse() => HasCard && !IsBusy && _photoCount > 0;
+
+    /// <summary>Loads the model off the UI thread (about a second the first time). False, after telling the user, when it is missing.</summary>
+    async Task<bool> EnsureModelAsync(string feature)
+    {
+        var embedder = _analyzer.Embedder;
+        if (await Task.Run(() => embedder.IsAvailable)) return true;
+        await _dialogs.InfoAsync($"{feature} needs the on-device AI model, which isn't installed. Run ARW DECK setup again and keep " +
+                                 "\"Download the on-device AI model\" ticked (168 MB). Developers: tools\\fetch-models.ps1.", feature);
+        return false;
+    }
+
+    /// <summary>Analyses photos behind a cancellable progress dialog; null when cancelled (finished photos stay cached).</summary>
+    async Task<IReadOnlyDictionary<MediaItem, PhotoFeatures>?> AnalyseAsync(string title, IReadOnlyList<MediaItem> items, bool embeddings)
+    {
+        IsBusy = true;
+        var dlg = await _dialogs.ShowProgressAsync(title, $"0 of {items.Count}", cancellable: true);
+        var progress = new Progress<int>(n => dlg.Report(n * 100.0 / items.Count, $"{n} of {items.Count}"));
+        try { return await _analyzer.AnalyzeAsync(items, embeddings, progress, dlg.CancellationToken); }
+        catch (OperationCanceledException) { return null; }
+        finally { await dlg.CloseAsync(); IsBusy = false; }
+    }
+
+    /// <summary>
+    /// Groups near-duplicates (bursts, retakes) among the selected photos, or all photos shown, and suggests which to keep.
+    /// Works without the AI model too (hashes, sharpness, exposure); with it, also same-scene frames and a look tie-break.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanAnalyse))]
+    async Task FindDuplicates()
+    {
+        var photos = PhotoSelectionCount >= 2 ? SelectedPhotos : Items.Where(v => v.Item.Kind == MediaKind.Photo).ToList();
+        if (photos.Count < 2) { await _dialogs.InfoAsync("Select two or more photos, or show a day with several photos.", "Find duplicates"); return; }
+
+        var features = await AnalyseAsync($"Finding duplicates in {photos.Count} photos", photos.Select(p => p.Item).ToList(), embeddings: true);
+        if (features == null) return;
+        var groups = await Task.Run(() => Culling.Plan(features, _prompts.Get(PromptCategories.Quality)));
+        ApplyTopics(features);
+        if (groups.Count == 0)
+        {
+            _toasts.ShowInfo($"No near-duplicates among {features.Count} photos.", "Find duplicates");
+            return;
+        }
+        var toDelete = _windows.ShowCull(new CullViewModel(groups, photos.ToDictionary(p => p.Item), features.Count));
+        if (toDelete is not { Count: > 0 }) return;
+        Selection.Select(toDelete);
+        await DeleteSelected(); // the usual confirmation and card database repair
+    }
+
+    /// <summary>Tags every photo on the card with topics (season, subject) for the sidebar filter.</summary>
+    [RelayCommand(CanExecute = nameof(CanAnalyse))]
+    async Task FindTopics()
+    {
+        if (!await EnsureModelAsync("Topics")) return;
+        var photos = _all.Where(v => v.Item.Kind == MediaKind.Photo).Select(v => v.Item).ToList();
+        var features = await AnalyseAsync($"Finding topics in {photos.Count} photos", photos, embeddings: true);
+        if (features != null) ApplyTopics(features);
+    }
+
+    /// <summary>After a card opens: topics from photos analysed in earlier sessions (cache reads only, no decoding).</summary>
+    async Task LoadCachedTopicsAsync(List<MediaItemViewModel> all, CancellationToken ct)
+    {
+        try
+        {
+            var cached = await Task.Run(() =>
+            {
+                var d = new Dictionary<MediaItem, PhotoFeatures>();
+                foreach (var v in all)
+                {
+                    ct.ThrowIfCancellationRequested();
+                    if (v.Item.Kind == MediaKind.Photo && _analyzer.Cached(v.Item) is { Embedding: not null } f) d[v.Item] = f;
+                }
+                return d;
+            }, ct);
+            if (!ct.IsCancellationRequested && cached.Count > 0) ApplyTopics(cached);
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception) { /* the cache is optional */ }
+    }
+
+    /// <summary>Tags the analysed photos and rebuilds the topic chips (keeps the selected topic when it still exists).</summary>
+    void ApplyTopics(IReadOnlyDictionary<MediaItem, PhotoFeatures> features)
+    {
+        var labels = _prompts.Get(PromptCategories.Topic);
+        var model = _analyzer.Embedder.ModelId;
+        var threshold = (float)_settings.Current.Ai.TopicThreshold;
+        int tagged = 0;
+        foreach (var v in _all)
+            if (features.TryGetValue(v.Item, out var f) && f.HasEmbedding(model))
+            {
+                v.Topics = ZeroShot.Tags(f.Embedding!, labels, threshold);
+                tagged++;
+            }
+        if (tagged == 0) return;
+
+        var selected = SelectedTopic;
+        var analysed = _all.Count(v => v.Item.Kind == MediaKind.Photo && (features.ContainsKey(v.Item) || v.Topics.Count > 0));
+        Topics = _all.SelectMany(v => v.Topics).GroupBy(t => t).OrderByDescending(g => g.Count()).ThenBy(g => g.Key)
+            .Select(g => new TopicViewModel(g.Key, g.Count(), _ => { IsAllTopics = false; ApplyFilter(); })).ToList();
+        if (Topics.FirstOrDefault(t => t.Label == selected) is { } keep) keep.Set(true);
+        else IsAllTopics = true;
+        TopicsNote = analysed < _photoCount ? $"{analysed} of {_photoCount} photos analysed. Find topics for the rest." : "";
+        ApplyFilter();
+    }
 
     // ------------------------------------------------------------ delete
 

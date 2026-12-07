@@ -15,4 +15,8 @@ Third-party content (keeps its own license, the Commons Clause does not apply):
   The converted .cube files stay under CC BY-SA 4.0.
 - Looks in src/ArwDeck.App/luts/Sony Recipes are based on in-camera
   settings shared for free by their authors (credited in SOURCES.md).
+- The on-device AI model, CLIP ViT-B/32 by OpenAI (ONNX export by Xenova,
+  https://huggingface.co/Xenova/clip-vit-base-patch32), MIT licence,
+  Copyright (c) 2021 OpenAI. The licence text ships next to the model
+  (models\clip-vit-b32\LICENSE.txt; source: src/ArwDeck.Ai/ThirdParty/CLIP-LICENSE.txt).
 - NuGet dependencies are distributed under their own licenses (see README).

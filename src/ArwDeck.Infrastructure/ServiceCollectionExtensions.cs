@@ -11,6 +11,8 @@ public static class ServiceCollectionExtensions
         .AddSingleton<IImageLoader, WicImageLoader>()
         .AddSingleton<IImageEncoder, MagickImageEncoder>()
         .AddSingleton<ThumbnailCache>()
+        .AddSingleton<IAnalysisStore, SqliteAnalysisStore>()
+        .AddSingleton<PhotoAnalyzer>()
         .AddSingleton<IPhotoMetadataReader, MagickMetadataReader>()
         .AddSingleton<ExportService>()
         .AddSingleton<FileCopier>();

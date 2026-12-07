@@ -31,11 +31,23 @@
   <ItemGroup>
     <!-- Built-in looks, one folder per brand (luts\<Brand>\*.cube) + their sources/licences, shipped next to the exe -->
     <None Include="luts\**\*.cube;luts\*.md" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <!-- The CLIP vision model, if downloaded (tools\fetch-models.ps1). Without it the app runs, just without the AI features. -->
+    <None Include="..\..\models\clip-vit-b32\vision_model_fp16.onnx" Link="models\clip-vit-b32\vision_model_fp16.onnx"
+          Condition="Exists('..\..\models\clip-vit-b32\vision_model_fp16.onnx')"
+          CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\ArwDeck.Core\ArwDeck.Core.csproj" />
     <ProjectReference Include="..\ArwDeck.Infrastructure\ArwDeck.Infrastructure.csproj" />
+    <ProjectReference Include="..\ArwDeck.Ai\ArwDeck.Ai.csproj" />
   </ItemGroup>
+
+  <!-- ONNX Runtime's package carries onnxruntime.lib (C++ link-time only); the single-file bundler warns about it (NETSDK1236). -->
+  <Target Name="DropNativeImportLibraries" AfterTargets="ComputeResolvedFilesToPublishList">
+    <ItemGroup>
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Extension)' == '.lib'" />
+    </ItemGroup>
+  </Target>
 
 </Project>
