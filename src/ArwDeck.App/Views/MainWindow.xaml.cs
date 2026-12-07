@@ -25,7 +25,8 @@ public partial class MainWindow : ChromeWindow
         InitializeComponent();
         DataContext = _vm = vm;
         TitleSlots.Children.Clear();
-        Bar.LeftContent = CardChip;
+        Bar.LeftContent = LeftSlot;
+        InputBindings.Add(new KeyBinding(new CommunityToolkit.Mvvm.Input.RelayCommand(Close), Key.Q, ModifierKeys.Control));
         Bar.CenterContent = FilterHost;
         Loaded += (_, _) => vm.Start(Environment.GetCommandLineArgs().Skip(1).FirstOrDefault());
         Closing += (_, _) => vm.Save();
@@ -59,6 +60,10 @@ public partial class MainWindow : ChromeWindow
     }
 
     void More_Click(object sender, RoutedEventArgs e) => Open(MoreBtn.ContextMenu, MoreBtn);
+
+    // Menu bar items that are window concerns, not app logic
+    void Quit_Click(object sender, RoutedEventArgs e) => Close();
+    void Theme_Click(object sender, RoutedEventArgs e) => ThemeService.ToggleLightDark();
 
     static void Open(ContextMenu menu, UIElement target)
     {

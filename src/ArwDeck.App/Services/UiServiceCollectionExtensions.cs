@@ -9,6 +9,7 @@ public static class UiServiceCollectionExtensions
         .AddSingleton<IDialogService, DialogService>()
         .AddSingleton<IShellService, ShellService>()
         .AddSingleton<IWindowService, WindowService>()
+        .AddSingleton<IUpdateService, UpdateService>()
         .AddSingleton<IDriveMonitor, DriveMonitor>()
         .AddSingleton<ExportCoordinator>()
         .AddSingleton<ThumbnailService>()

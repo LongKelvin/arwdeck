@@ -27,7 +27,7 @@ public sealed class MagickImageEncoder : IImageEncoder
                 if (src.GetExifProfile() is { } exif)
                 {
                     exif.SetValue(ExifTag.Orientation, (ushort)1);
-                    exif.SetValue(ExifTag.Software, "ARW DECK");
+                    exif.SetValue(ExifTag.Software, "Arw Deck");
                     exif.SetValue(ExifTag.PixelXDimension, (Number)image.Width);
                     exif.SetValue(ExifTag.PixelYDimension, (Number)image.Height);
                     exif.RemoveThumbnail(); // stale, unedited
@@ -71,7 +71,7 @@ public sealed class MagickImageEncoder : IImageEncoder
         var make = Str(ExifTag.Make); var model = Str(ExifTag.Model);
         if (make != null) image.SetAttribute("tiff:make", make);
         if (model != null) image.SetAttribute("tiff:model", model);
-        image.SetAttribute("tiff:software", "ARW DECK");
+        image.SetAttribute("tiff:software", "Arw Deck");
 
         string? date = null;
         if (Str(ExifTag.DateTimeOriginal) is { } d &&
@@ -86,7 +86,7 @@ public sealed class MagickImageEncoder : IImageEncoder
         A("exif:DateTimeOriginal", date); A("xmp:CreateDate", date);
         A("exif:ExposureTime", Rat(ExifTag.ExposureTime)); A("exif:FNumber", Rat(ExifTag.FNumber));
         A("exif:FocalLength", Rat(ExifTag.FocalLength)); A("exif:ExposureBiasValue", SRat(ExifTag.ExposureBiasValue));
-        A("exifEX:LensModel", Str(ExifTag.LensModel)); A("xmp:CreatorTool", "ARW DECK");
+        A("exifEX:LensModel", Str(ExifTag.LensModel)); A("xmp:CreatorTool", "Arw Deck");
         var iso = exif.GetValue(ExifTag.ISOSpeedRatings)?.Value?.FirstOrDefault();
         var isoXml = iso is > 0 ? $"<exif:ISOSpeedRatings><rdf:Seq><rdf:li>{iso}</rdf:li></rdf:Seq></exif:ISOSpeedRatings>" : "";
 

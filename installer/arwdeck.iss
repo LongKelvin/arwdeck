@@ -1,4 +1,4 @@
-; ARW DECK installer (Inno Setup 6). Build with installer\build.ps1.
+; Arw Deck installer (Inno Setup 6). Build with installer\build.ps1.
 #ifndef AppVersion
   #define AppVersion "1.0.0"
 #endif
@@ -10,7 +10,7 @@
   #define SourceDir "..\dist"
   #define Suffix ""
 #endif
-#define AppName "ARW DECK"
+#define AppName "Arw Deck"
 #define AppExe "ArwDeck.exe"
 ; The AI model is downloaded by setup on the user's PC (not bundled: keeps the installer small). build.ps1 passes
 ; these from tools\models.json, the single source of the pinned URL and hash.
@@ -23,6 +23,7 @@ AppId={{2C18EBD6-53A5-4044-A77F-B8DBB708137B}
 AppName={#AppName}
 AppVersion={#AppVersion}
 AppVerName={#AppName} {#AppVersion}
+VersionInfoVersion={#AppVersion}
 AppPublisher=LongKelvin
 DefaultDirName={autopf}\{#AppName}
 DefaultGroupName={#AppName}
@@ -64,6 +65,8 @@ Source: "..\src\ArwDeck.App\luts\*"; DestDir: "{app}\luts"; Flags: ignoreversion
 Source: "{#SourceDir}\Prompts\*"; DestDir: "{app}\Prompts"; Flags: ignoreversion
 Source: "{tmp}\{#ModelFile}"; DestDir: "{app}\models\{#ModelFolder}"; Flags: external ignoreversion; Check: ModelDownloaded
 Source: "..\src\ArwDeck.Ai\ThirdParty\CLIP-LICENSE.txt"; DestDir: "{app}\models\{#ModelFolder}"; DestName: "LICENSE.txt"; Flags: ignoreversion
+; the user guide (Help > User guide)
+Source: "..\docs\Arw-Deck-User-Guide.pdf"; DestDir: "{app}\docs"; Flags: ignoreversion
 
 [Icons]
 Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#AppExe}"
@@ -114,7 +117,7 @@ begin
     'What is downloaded' + #13#10 +
     '  The CLIP ViT-B/32 image model by OpenAI (MIT licence), {#ModelMB} MB, from' + #13#10 +
     '  huggingface.co/{#ModelRepo}' + #13#10 +
-    '  It is not part of this installer, which keeps the download of ARW DECK small.' + #13#10 + #13#10 +
+    '  It is not part of this installer, which keeps the download of Arw Deck small.' + #13#10 + #13#10 +
     'How' + #13#10 +
     '  One fixed version of the file, checked by its SHA-256 fingerprint before it is installed.' + #13#10 +
     '  It is an ordinary file download: Hugging Face sees the request like any website does,' + #13#10 +
@@ -123,7 +126,7 @@ begin
     '  Topics (tag photos by season and subject), and recognising the scene in Auto edit.' + #13#10 +
     '  The model runs only on this PC. Your photos never leave your computer.' + #13#10 + #13#10 +
     'Without it' + #13#10 +
-    '  ARW DECK works normally; Find duplicates and Auto edit''s exposure and tone still work.' + #13#10 +
+    '  Arw Deck works normally; Find duplicates and Auto edit''s exposure and tone still work.' + #13#10 +
     '  To skip the download, go Back and untick "Download the on-device AI model".' + #13#10 +
     '  You can add it later by running this setup again.');
   DownloadPage := CreateDownloadPage('Downloading the AI model',
@@ -158,7 +161,7 @@ begin
       end
       else
         SuppressibleMsgBox('The AI model could not be downloaded:' + #13#10 + GetExceptionMessage + #13#10 + #13#10 +
-          'Setup continues without it. ARW DECK works normally; Topics and scene detection need the model. ' +
+          'Setup continues without it. Arw Deck works normally; Topics and scene detection need the model. ' +
           'Run this setup again later to add it.', mbInformation, MB_OK, IDOK);
     end;
   finally
@@ -185,7 +188,7 @@ begin
 #endif
   if not HasDesktopRuntime10 then
   begin
-    if MsgBox('ARW DECK needs the .NET 10 Desktop Runtime (x64), which is not installed.' + #13#10#13#10 +
+    if MsgBox('Arw Deck needs the .NET 10 Desktop Runtime (x64), which is not installed.' + #13#10#13#10 +
               'Open the download page now? Install it, then run this setup again.',
               mbConfirmation, MB_YESNO) = IDYES then
       ShellExec('open', 'https://dotnet.microsoft.com/download/dotnet/10.0', '', '', SW_SHOWNORMAL, ewNoWait, ErrorCode);

@@ -1,9 +1,13 @@
 # Arw Deck
 
-<img src="brand/png/icon-256.png" width="96" alt="ARW DECK logo: a viewfinder framing a banded sunset">
+<img src="brand/png/icon-256.png" width="96" alt="Arw Deck logo: a viewfinder framing a banded sunset">
 
 A personal project: the Windows app I use with my own Sony a6400 to view, delete, edit and export what's on the card.
-It's free, not sponsored by anyone and not for sale. ARW DECK is an independent project, not affiliated with or endorsed by Sony.
+It's free, not sponsored by anyone and not for sale. Arw Deck is an independent project, not affiliated with or endorsed by Sony.
+
+![Arw Deck gallery](docs/screenshot.png)
+
+User guide: [docs/Arw-Deck-User-Guide.pdf](docs/Arw-Deck-User-Guide.pdf) (also under Help → User guide in the app).
 
 ## Which cameras
 
@@ -33,6 +37,7 @@ It's free, not sponsored by anyone and not for sale. ARW DECK is an independent 
     (portrait, golden hour, night, landscape…). Works on one photo (Auto in the editor) or many, and every value stays editable.
 
   Analysis is cached per photo; Settings → On-device AI shows where the model runs and can clear the cache.
+* **Menu bar**: File (open folder, recent folders, detect card or camera, preferences), Edit (edit, batch look, auto edit, crop, rotate, flip), View (zoom, filter, theme), Help (user guide, check for updates, about).
 * Light / dark / system theme.
 
 Connect the camera with **MENU → Setup → USB Connection → Mass Storage**, or use an SD card reader. MTP and Wi-Fi can't delete.
@@ -46,7 +51,7 @@ Download from [Releases](https://github.com/LongKelvin/arwdeck/releases):
 
 The on-device AI model is not inside the installers (it would quadruple their size). Setup shows what it is and downloads it
 (168 MB from huggingface.co, one pinned version checked by SHA-256); untick "Download the on-device AI model" to skip it.
-ARW DECK works without it, and running setup again adds it later.
+Arw Deck works without it, and running setup again adds it later.
 
 ## Build
 
@@ -63,21 +68,6 @@ the app builds and runs, just without Topics and scene detection. `-Dev` also fe
 After editing the prompts in `src/ArwDeck.Ai/Prompts/clip-prompts.json`, regenerate their embeddings with `dotnet run --project tools/promptgen`.
 
 Tests: `dotnet test --solution ArwDeck.sln` (tests that need the model skip when it isn't downloaded).
-
-## Architecture
-
-| Project | What's in it |
-|---|---|
-| `src/ArwDeck.Core` | No UI. Card scan and safe delete (`SonyCard`), colour engine, LUTs, pixel buffers, export options and naming, settings model, interfaces (`IImageLoader`, `IImageEncoder`, `ILutLibrary`, `ISettingsStore`) and use cases (`ExportService`, `FileCopier`). |
-| `src/ArwDeck.Infrastructure` | WIC decoding and bionz-cli RAW develop, ImageMagick encoding, LUT library, JSON settings, thumbnail disk cache, analysis cache and saved edits (SQLite), `PhotoAnalyzer`, DI registration (`AddMediaServices`). |
-| `src/ArwDeck.Ai` | The only project with ONNX Runtime: CLIP image embedder (DirectML, CPU fallback, crash guard), CLIP tokenizer and text encoder (prompt generator only), shipped prompt embeddings (`AddAiServices`). |
-| `src/ArwDeck.App` | WPF, MVVM ([CommunityToolkit.Mvvm](https://learn.microsoft.com/dotnet/communitytoolkit/mvvm/)). `Views` (windows and XAML only), `ViewModels`, `Services` (dialogs, windows, shell, drive monitor, thumbnails, export), `Behaviors`, `Converters`, `Themes`. |
-
-The analysis maths (perceptual hashes, sharpness, tone statistics, duplicate grouping, shot scoring, AutoTone, zero-shot labels) is plain C# in `src/ArwDeck.Core/Analysis`, unit-tested in `tests/`.
-
-`tools/lutgen` generates the built-in camera-maker and recipe looks (`dotnet run tools/lutgen/LutGen.cs`); sources and credits are in `luts/SOURCES.md`.
-
-Dependencies point inwards: App → Infrastructure → Core. View models get their services through constructor injection (`App.xaml.cs` is the composition root) and never create windows or dialogs themselves. A new feature usually means a use case in Core, an implementation in Infrastructure if it needs IO, then a view model and a view.
 
 ## Dependencies
 

@@ -78,6 +78,9 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     [ObservableProperty] bool _isCropping;
     [ObservableProperty] CropRect _cropDraft = CropRect.Full;
 
+    /// <summary>A tool to start once the first photo has loaded (the gallery's Edit menu: Crop, Rotate, Flip).</summary>
+    public EditorTool StartTool { get; set; }
+
     public string ZoomText => Zoom <= 1.0001 ? "Fit" : $"{Zoom * 100:0}%";
 
     public string Title => Current == null ? "Edit" : IsBatch ? $"Batch look — {Strip.Count} photos" : $"Edit — {Current.Vm.Name}";
@@ -192,12 +195,27 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             RefreshGeometryCommands();
             if (newPhoto || SourceModes.IsRaw(mode)) Adjust.SetPreviewBase(img);
             RequestRender();
+            RunStartTool();
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
             BusyText = null;
             if (entry == Current) await _dialogs.ErrorAsync($"Couldn't open {entry.Vm.Name}.", ex);
+        }
+    }
+
+    void RunStartTool()
+    {
+        var tool = StartTool;
+        StartTool = EditorTool.None;
+        switch (tool)
+        {
+            case EditorTool.Crop: ToggleCrop(); break;
+            case EditorTool.RotateLeft: _ = RotateLeft(); break;
+            case EditorTool.RotateRight: _ = RotateRight(); break;
+            case EditorTool.FlipHorizontal: FlipHorizontal(); break;
+            case EditorTool.FlipVertical: FlipVertical(); break;
         }
     }
 
@@ -513,3 +531,6 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         _toasts.ShowSuccess(msg, "Auto edit");
     }
 }
+
+/// <summary>What the editor starts with when opened from the gallery's Edit menu.</summary>
+public enum EditorTool { None, Crop, RotateLeft, RotateRight, FlipHorizontal, FlipVertical }
