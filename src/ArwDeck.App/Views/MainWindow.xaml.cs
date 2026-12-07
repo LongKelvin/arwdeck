@@ -28,8 +28,36 @@ public partial class MainWindow : ChromeWindow
         Bar.LeftContent = LeftSlot;
         InputBindings.Add(new KeyBinding(new CommunityToolkit.Mvvm.Input.RelayCommand(Close), Key.Q, ModifierKeys.Control));
         Bar.CenterContent = FilterHost;
+        vm.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(MainViewModel.Items)) RefreshGallery(); };
         Loaded += (_, _) => vm.Start(Environment.GetCommandLineArgs().Skip(1).FirstOrDefault());
         Closing += (_, _) => vm.Save();
+    }
+
+    /// <summary>
+    /// A new item list (topic, day or kind filter): start at the top and lay the panel out again now. Otherwise the
+    /// virtualizing panel keeps the old scroll offset, which can be past the end of a shorter list, and draws nothing
+    /// until the user scrolls or resizes the window.
+    /// </summary>
+    void RefreshGallery()
+    {
+        Dispatcher.BeginInvoke(() =>
+        {
+            if (Gallery.Items.Count > 0) Gallery.ScrollIntoView(Gallery.Items[0]);
+            if (FindScrollViewer(Gallery) is { } sv) sv.ScrollToTop();
+            Gallery.InvalidateMeasure();
+            Gallery.UpdateLayout();
+        }, System.Windows.Threading.DispatcherPriority.Loaded);
+    }
+
+    static ScrollViewer? FindScrollViewer(DependencyObject root)
+    {
+        for (int i = 0, n = System.Windows.Media.VisualTreeHelper.GetChildrenCount(root); i < n; i++)
+        {
+            var child = System.Windows.Media.VisualTreeHelper.GetChild(root, i);
+            if (child is ScrollViewer sv) return sv;
+            if (FindScrollViewer(child) is { } found) return found;
+        }
+        return null;
     }
 
     void Zoom_Changed(object sender, RoutedPropertyChangedEventArgs<double> e) => LayoutTiles();

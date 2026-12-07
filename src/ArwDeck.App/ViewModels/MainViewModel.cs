@@ -106,6 +106,25 @@ public sealed partial class MainViewModel : ObservableObject
     }
     string? SelectedTopic => Topics.FirstOrDefault(t => t.IsSelected)?.Label;
 
+    // The chips are driven by these commands, not by two-way IsChecked bindings: WPF unchecks the other radio buttons of a
+    // group without always writing that back, so a stale IsSelected = true made a second click on a chip a no-op (the
+    // gallery did not switch back) and SelectedTopic could return the wrong topic.
+    [RelayCommand]
+    void PickTopic(TopicViewModel? topic)
+    {
+        if (topic == null) return;
+        foreach (var t in Topics) t.Set(t == topic);
+        IsAllTopics = false;
+        ApplyFilter();
+    }
+
+    [RelayCommand]
+    void ShowAllTopics()
+    {
+        if (IsAllTopics) ApplyFilter();   // already on All: just re-filter
+        else IsAllTopics = true;          // clears the chips and filters (OnIsAllTopicsChanged)
+    }
+
     [ObservableProperty] IReadOnlyList<MenuEntryViewModel> _cardMenu = [];
     [ObservableProperty] IReadOnlyList<MenuEntryViewModel> _quickLooks = [];
     /// <summary>File → Open recent and the card picker's Recent folders.</summary>
@@ -688,7 +707,7 @@ public sealed partial class MainViewModel : ObservableObject
         var selected = SelectedTopic;
         var analysed = _all.Count(v => v.Item.Kind == MediaKind.Photo && (features.ContainsKey(v.Item) || v.Topics.Count > 0));
         Topics = _all.SelectMany(v => v.Topics).GroupBy(t => t).OrderByDescending(g => g.Count()).ThenBy(g => g.Key)
-            .Select(g => new TopicViewModel(g.Key, g.Count(), _ => { IsAllTopics = false; ApplyFilter(); })).ToList();
+            .Select(g => new TopicViewModel(g.Key, g.Count(), _ => { })).ToList();   // picking goes through PickTopicCommand
         if (Topics.FirstOrDefault(t => t.Label == selected) is { } keep) keep.Set(true);
         else IsAllTopics = true;
         TopicsNote = analysed < _photoCount ? $"{analysed} of {_photoCount} photos analysed. Find topics for the rest." : "";
