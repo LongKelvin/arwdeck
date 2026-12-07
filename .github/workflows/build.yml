@@ -14,3 +14,4 @@ jobs:
         with:
           dotnet-version: '11.0.x'
       - run: dotnet build ArwDeck.sln -c Release
+      - run: dotnet test --project tests/ArwDeck.Core.Tests -c Release --no-build
