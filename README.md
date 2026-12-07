@@ -21,7 +21,7 @@ It's free, not sponsored by anyone and not for sale. ARW DECK is an independent 
   Card metadata is backed up first to `%LOCALAPPDATA%\ArwDeck\metadata-backups`.
   If photos remain after a delete, run **MENU → Setup → Recover Image DB** once on the camera.
 * **Gallery** of photos and videos grouped by shooting day: thumbnails appear instantly, sharpen in the background and are cached.
-* **Edit and batch looks**: 148 LUTs grouped by brand (film stocks, Sony / Canon / Nikon picture styles, Sony community recipes, S-Log to Rec.709) plus your own `.cube` files, light and colour sliders, from the camera JPG or the RAW.
+* **Edit and batch looks**: 148 LUTs in separate groups: your own groups first, the 19 default looks, then the brands (film stocks, Sony / Canon / Nikon picture styles, Sony community recipes, S-Log to Rec.709). Add your own `.cube` files into a group you name (a folder in `%LOCALAPPDATA%ArwDeckuts`, kept apart from the built-in brands) and choose in Settings which group the editor opens on. Light and colour sliders, from the camera JPG or the RAW.
   RAW is developed with `bionz-cli` and colour-matched to the camera JPG.
 * **Export** to JPEG (4:4:4), TIFF or PNG with EXIF kept, several photos in parallel. Files on the card are never changed by editing.
 * Light / dark / system theme.
