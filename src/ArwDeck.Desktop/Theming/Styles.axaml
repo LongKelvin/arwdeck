@@ -233,6 +233,7 @@
     <!-- Compact slider for the status bar (Fluent's is 32 px tall with a big thumb, which sits off the text baseline) -->
     <Style Selector="Slider.compact">
         <Setter Property="MinHeight" Value="0"/>
+        <Setter Property="Margin" Value="0,-5,0,0"/>   <!-- Fluent draws the track below the centre of its box; this lifts it onto the label's line -->
         <Setter Property="VerticalAlignment" Value="Center"/>
         <Style.Resources>
             <x:Double x:Key="SliderHorizontalThumbWidth">14</x:Double>

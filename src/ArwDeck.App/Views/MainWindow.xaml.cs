@@ -44,9 +44,25 @@ public partial class MainWindow : ChromeWindow
         {
             if (Gallery.Items.Count > 0) Gallery.ScrollIntoView(Gallery.Items[0]);
             if (FindScrollViewer(Gallery) is { } sv) sv.ScrollToTop();
+            // The panel is the one that must re-measure: invalidating the ListBox alone does not reach it.
+            if (FindPanel(Gallery) is { } panel) { panel.InvalidateMeasure(); panel.InvalidateArrange(); }
             Gallery.InvalidateMeasure();
             Gallery.UpdateLayout();
-        }, System.Windows.Threading.DispatcherPriority.Loaded);
+            // Without keyboard focus in the gallery the old tiles stay on screen until the user clicks into it. A filter chip
+            // or the day list had the focus: hand it to the gallery, which is where Del / Enter / arrows act next anyway.
+            if (Gallery.IsVisible && Gallery.IsEnabled && Gallery.Items.Count > 0 && !Gallery.IsKeyboardFocusWithin) Gallery.Focus();
+        }, System.Windows.Threading.DispatcherPriority.Render);
+    }
+
+    static Panel? FindPanel(DependencyObject root)
+    {
+        for (int i = 0, n = System.Windows.Media.VisualTreeHelper.GetChildrenCount(root); i < n; i++)
+        {
+            var child = System.Windows.Media.VisualTreeHelper.GetChild(root, i);
+            if (child is Panel { IsItemsHost: true } p) return p;
+            if (FindPanel(child) is { } found) return found;
+        }
+        return null;
     }
 
     static ScrollViewer? FindScrollViewer(DependencyObject root)
