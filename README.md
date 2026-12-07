@@ -44,13 +44,18 @@ Download from [Releases](https://github.com/LongKelvin/arwdeck/releases):
 * `arwdeck-setup-<version>-standalone.exe`: everything included, nothing else to install.
 * `arwdeck-setup-<version>.exe`: smaller, needs the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) (x64).
 
+The on-device AI model is not inside the installers (it would quadruple their size). Setup shows what it is and downloads it
+(168 MB from huggingface.co, one pinned version checked by SHA-256); untick "Download the on-device AI model" to skip it.
+ARW DECK works without it, and running setup again adds it later.
+
 ## Build
 
 ```
 installer\build.ps1
 ```
 
-This downloads the AI model, publishes the app and builds both installers into `installer\output` (requires [Inno Setup 6](https://jrsoftware.org/isdl.php)).
+This publishes the app and builds both installers into `installer\output` (requires [Inno Setup 6](https://jrsoftware.org/isdl.php)).
+The model's URL and SHA-256 for setup come from `tools\models.json`, which `tools\fetch-models.ps1` uses too.
 For a quick build: `dotnet build ArwDeck.sln`, or `.\dev_build.ps1` to build Debug and run the app (`-Release`, `-NoRun`, `-Clean`; see the script header). The version number is in `Directory.Build.props`.
 
 The AI model is not in git. `tools\fetch-models.ps1` downloads it (168 MB, pinned revision, SHA-256 checked) into `models\`; without it

@@ -138,7 +138,8 @@ public sealed partial class SettingsViewModel : ObservableObject
         var (ok, device) = await Task.Run(() => (_embedder.IsAvailable, _embedder.Device));
         var (bytes, photos) = await Task.Run(_analysis.MeasureFeatures);
         AiStatusText = ok ? $"Ready · {_embedder.ModelId} · running on {device}"
-                          : "Not installed: Find duplicates still works (without scene matching); Topics and the scene part of Auto edit need the model.";
+                          : "Model not installed: Find duplicates and Auto edit's exposure and tone still work; Topics and scene detection need it. " +
+                            "To add it, run ARW DECK setup again and keep \"Download the on-device AI model\" ticked.";
         AnalysisCacheText = $"{ByteSize.Format(bytes)} for {photos} analysed photos. Clearing means they are analysed again when needed; your saved edits are kept.";
     }
 

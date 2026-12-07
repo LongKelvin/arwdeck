@@ -479,8 +479,8 @@ public sealed partial class MainViewModel : ObservableObject
     {
         var embedder = _analyzer.Embedder;
         if (await Task.Run(() => embedder.IsAvailable)) return true;
-        await _dialogs.InfoAsync($"{feature} needs the on-device AI model, which isn't installed with this copy of ARW DECK. " +
-                                 "Reinstall with the full installer (or run tools\\fetch-models.ps1 in a source build).", feature);
+        await _dialogs.InfoAsync($"{feature} needs the on-device AI model, which isn't installed. Run ARW DECK setup again and keep " +
+                                 "\"Download the on-device AI model\" ticked (168 MB). Developers: tools\\fetch-models.ps1.", feature);
         return false;
     }
 
