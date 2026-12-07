@@ -29,13 +29,18 @@ public sealed class EditSettings
     public string? LutPath { get; set; }      // null = no look
     public double LutStrength { get; set; } = 100; // 0..100
     public int Rotation { get; set; }         // extra user rotation, 0/90/180/270 (on top of EXIF)
+    public bool FlipH { get; set; }           // mirror left-right, after rotation
+    public bool FlipV { get; set; }           // mirror top-bottom, after rotation
+    /// <summary>Crop, as fractions of the picture after rotation and flip. Order: load, rotate, flip, crop, colour.</summary>
+    public CropRect Crop { get; set; } = CropRect.Full;
     public SourceMode Source { get; set; } = SourceMode.Auto;
 
     public EditSettings Clone() => (EditSettings)MemberwiseClone();
 
     public bool IsDefault =>
         Exposure == 0 && Contrast == 0 && Highlights == 0 && Shadows == 0 && Whites == 0 && Blacks == 0 &&
-        Temperature == 0 && Tint == 0 && Vibrance == 0 && Saturation == 0 && LutPath == null && Rotation == 0;
+        Temperature == 0 && Tint == 0 && Vibrance == 0 && Saturation == 0 && LutPath == null && Rotation == 0 &&
+        !FlipH && !FlipV && Crop.IsFull;
 
     /// <summary>Same look, keeping per-photo rotation (source is copied too).</summary>
     public void CopyLookFrom(EditSettings o)
