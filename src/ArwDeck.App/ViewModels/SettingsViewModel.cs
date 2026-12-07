@@ -42,6 +42,8 @@ public sealed partial class SettingsViewModel : ObservableObject
     readonly IToastService _toasts;
     readonly IShellService _shell;
     readonly ILutLibrary _luts;
+    readonly IImageEmbedder _embedder;
+    readonly IAnalysisStore _analysis;
 
     public IReadOnlyList<ThemeOptionViewModel> Themes { get; }
     public IReadOnlyList<AccentOptionViewModel> Accents { get; }
@@ -51,10 +53,14 @@ public sealed partial class SettingsViewModel : ObservableObject
     [ObservableProperty] bool _useWindowsAccent;
     [ObservableProperty] string _cacheText = "";
 
-    public SettingsViewModel(ISettingsStore settings, ThumbnailCache cache, IDialogService dialogs, IToastService toasts, IShellService shell, ILutLibrary luts)
+    public SettingsViewModel(ISettingsStore settings, ThumbnailCache cache, IDialogService dialogs, IToastService toasts, IShellService shell, ILutLibrary luts,
+                             IImageEmbedder embedder, IAnalysisStore analysis)
     {
-        _settings = settings; _cache = cache; _toasts = toasts; _shell = shell; _luts = luts;
+        _settings = settings; _cache = cache; _toasts = toasts; _shell = shell; _luts = luts; _embedder = embedder; _analysis = analysis;
         var s = settings.Current;
+        _useGpu = s.Ai.UseGpu;
+        _topicThreshold = s.Ai.TopicThreshold;
+        _ = UpdateAiStatusAsync();
         var light = ThemeService.LightTokens; var dark = ThemeService.DarkTokens;
         Themes =
         [
@@ -116,6 +122,50 @@ public sealed partial class SettingsViewModel : ObservableObject
         }
         catch (Exception ex) { _toasts.ShowError(ex.Message, "Couldn't clear the cache"); }
         UpdateCacheText();
+    }
+
+    // ---------------------------------------------------------------- on-device AI
+
+    [ObservableProperty] string _aiStatusText = "Checking the AI model…";
+    [ObservableProperty] string _analysisCacheText = "";
+    [ObservableProperty] bool _useGpu;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(TopicThresholdText))] double _topicThreshold;
+    public string TopicThresholdText => $"{TopicThreshold:P0}";
+
+    async Task UpdateAiStatusAsync()
+    {
+        // Loading the model can take a second: never on the UI thread.
+        var (ok, device) = await Task.Run(() => (_embedder.IsAvailable, _embedder.Device));
+        var (bytes, photos) = await Task.Run(_analysis.MeasureFeatures);
+        AiStatusText = ok ? $"Ready · {_embedder.ModelId} · running on {device}"
+                          : "Not installed: Find duplicates still works (without scene matching); Topics and the scene part of Auto edit need the model.";
+        AnalysisCacheText = $"{ByteSize.Format(bytes)} for {photos} analysed photos. Clearing means they are analysed again when needed; your saved edits are kept.";
+    }
+
+    partial void OnUseGpuChanged(bool value)
+    {
+        _settings.Current.Ai.UseGpu = value;
+        // Turning the GPU back on also gives it a fresh chance after an earlier driver crash.
+        if (value) try { System.IO.File.Delete(App.GpuCrashMarker); } catch { }
+        _settings.Save();
+    }
+
+    partial void OnTopicThresholdChanged(double value)
+    {
+        _settings.Current.Ai.TopicThreshold = Math.Round(value, 2);
+        _settings.Save();
+    }
+
+    [RelayCommand]
+    async Task ClearAnalysis()
+    {
+        try
+        {
+            await Task.Run(_analysis.ClearFeatures);
+            _toasts.ShowSuccess("Analysis cleared.", "Settings");
+        }
+        catch (Exception ex) { _toasts.ShowError(ex.Message, "Couldn't clear the analysis"); }
+        await UpdateAiStatusAsync();
     }
 
     // ---------------------------------------------------------------- looks
