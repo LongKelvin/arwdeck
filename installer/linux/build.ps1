@@ -38,7 +38,8 @@ $subst = @{
 
 # Launcher + desktop entry + readme. Write them with LF endings so bash and desktop files read them on Linux.
 foreach ($f in 'arwdeck.sh', 'arwdeck.desktop', 'README.md') {
-    $text = (Get-Content "$PSScriptRoot\$f" -Raw) -replace "`r`n", "`n"
+    # ReadAllText defaults to UTF-8; Windows PowerShell's Get-Content reads BOM-less UTF-8 as ANSI (→ became â†’)
+    $text = [IO.File]::ReadAllText("$PSScriptRoot\$f") -replace "`r`n", "`n"
     if ($f -eq 'arwdeck.sh') { foreach ($k in $subst.Keys) { $text = $text.Replace($k, $subst[$k]) } }
     [IO.File]::WriteAllText("$out\$f", $text)
 }
