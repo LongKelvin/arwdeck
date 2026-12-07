@@ -1,9 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Arw Deck
-Comment=Browse, cull and edit photos from your camera
-Exec=bash "@LAUNCHER@"
-Icon=@ICON@
-Terminal=false
-Categories=Graphics;Photography;
-StartupWMClass=arwdeck.exe

@@ -48,15 +48,22 @@ Download from [Releases](https://github.com/LongKelvin/arwdeck/releases):
 * `arwdeck-setup-<version>-standalone.exe`: everything included, nothing else to install.
 * `arwdeck-setup-<version>.exe`: smaller, needs the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) (x64).
 
-**Linux** has no release package yet: build it from source, see [docs/linux-setup.md](docs/linux-setup.md).
+**Linux** and **macOS** have no release package yet: build one with `installerbuild.ps1 -Linux` / `-Mac`, see [docs/linux-setup.md](docs/linux-setup.md).
 
 ## Build
 
+
+One entry point, one switch per operating system (Linux and macOS are native Avalonia builds, no Wine):
+
 ```
-installer\build.ps1
+installer\build.ps1                Windows setup .exe, small and standalone (default; needs Inno Setup 6)
+installer\build.ps1 -Linux         Linux tar.gz (-LinuxArch x64,arm64)
+installer\build.ps1 -Mac           macOS .app zip (-MacArch arm64,x64; needs a Mac)
+installer\build.ps1 -All           everything this machine can build
+bash installer/desktop/build.sh linux|mac|all     the Linux/macOS part on its own
 ```
 
-This publishes the app and builds both installers into `installer\output` (requires [Inno Setup 6](https://jrsoftware.org/isdl.php)).
+Packages land in `installer\output`; on Windows the Linux build runs through Git Bash.
 The model's URL and SHA-256 for setup come from `tools\models.json`, which `tools\fetch-models.ps1` uses too.
 For a quick build: `dotnet build ArwDeck.sln`, or `.\dev_build.ps1` to build Debug and run the app (`-Release`, `-NoRun`, `-Clean`; see the script header). The version number is in `Directory.Build.props`.
 
