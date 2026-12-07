@@ -77,18 +77,22 @@ public sealed partial class AdjustViewModel : ObservableObject, IDisposable
     readonly IImageLoader _loader;
     readonly IDialogService _dialogs;
     readonly IToastService _toasts;
+    readonly ISettingsStore _settings;
     bool _suppress, _hasRaw, _hasJpeg;
     PixelImage? _previewBase;
     int _previewGen;
 
-    public AdjustViewModel(ILutLibrary lutLibrary, IImageLoader loader, IDialogService dialogs, IToastService toasts)
+    public AdjustViewModel(ILutLibrary lutLibrary, IImageLoader loader, IDialogService dialogs, IToastService toasts, ISettingsStore settings)
     {
-        _lutLibrary = lutLibrary; _loader = loader; _dialogs = dialogs; _toasts = toasts;
+        _lutLibrary = lutLibrary; _loader = loader; _dialogs = dialogs; _toasts = toasts; _settings = settings;
         var view = new System.Windows.Data.ListCollectionView(Looks);
         view.GroupDescriptions.Add(new System.Windows.Data.PropertyGroupDescription(nameof(LookViewModel.Category)));
-        // "None" and the chosen look always stay visible, whatever brand is filtered
-        view.Filter = o => o is LookViewModel l && (SelectedCategory == AllCategories || l.Lut == null || l.Category == SelectedCategory || l == SelectedLook);
+        // "None" and the chosen look always stay visible, whatever group is filtered
+        view.Filter = o => o is LookViewModel l && (SelectedGroup is not { IsAll: false } || l.Lut == null || l.Category == SelectedGroup.Key || l == SelectedLook);
         LooksView = view;
+        var groups = new System.Windows.Data.ListCollectionView(GroupOptions);
+        groups.GroupDescriptions.Add(new System.Windows.Data.PropertyGroupDescription(nameof(LookGroupOption.Section)));
+        GroupsView = groups;
         Sources =
         [
             new(SourceMode.CameraJpeg, "Camera JPG", PickSource),
@@ -127,12 +131,20 @@ public sealed partial class AdjustViewModel : ObservableObject, IDisposable
     public IReadOnlyList<SliderViewModel> LightSliders { get; }
     public IReadOnlyList<SliderViewModel> ColourSliders { get; }
     public ObservableCollection<LookViewModel> Looks { get; } = new();
-    /// <summary>Looks grouped by brand, filtered by <see cref="SelectedCategory"/>.</summary>
+    /// <summary>Looks grouped by group (yours, default, brands), filtered by <see cref="SelectedGroup"/>.</summary>
     public System.ComponentModel.ICollectionView LooksView { get; }
-    public const string AllCategories = "All brands";
-    [ObservableProperty] IReadOnlyList<string> _categories = [AllCategories];
-    [ObservableProperty] string _selectedCategory = AllCategories;
-    partial void OnSelectedCategoryChanged(string value) => LooksView.Refresh();
+
+    /// <summary>The group filter: "All looks", then My groups / Default / Brands (the picker shows those as sections).</summary>
+    public ObservableCollection<LookGroupOption> GroupOptions { get; } = new() { LookGroupOption.All };
+    public System.ComponentModel.ICollectionView GroupsView { get; }
+    [ObservableProperty] LookGroupOption? _selectedGroup = LookGroupOption.All;
+    bool _groupChosen;            // the user picked a group in this editor: stop applying the Settings default
+    string? _groupToSelect;       // a group just added: select it once the reload has put it in the list
+    partial void OnSelectedGroupChanged(LookGroupOption? value)
+    {
+        if (!_suppress) _groupChosen = true;
+        LooksView.Refresh();
+    }
     public IReadOnlyList<CubeLut> Luts { get; private set; } = [];
     public CubeLut? CurrentLut => Luts.Find(Settings.LutPath);
 
@@ -195,8 +207,13 @@ public sealed partial class AdjustViewModel : ObservableObject, IDisposable
         Looks.Clear();
         Looks.Add(new LookViewModel("None", null, ""));
         foreach (var l in Luts) Looks.Add(new LookViewModel(l.Name, l, l.Category));
-        Categories = [AllCategories, .. Luts.Select(l => l.Category).Distinct()];
-        if (!Categories.Contains(SelectedCategory)) SelectedCategory = AllCategories;
+
+        // Group picker: a group just added wins, then the user's choice in this editor, then the Settings default, else all looks.
+        var wanted = _groupToSelect ?? (_groupChosen ? SelectedGroup?.Key : _settings.Current.DefaultLookGroup);
+        GroupOptions.Clear();
+        foreach (var o in LookGroupOption.From(Luts)) GroupOptions.Add(o);
+        SelectedGroup = GroupOptions.FirstOrDefault(o => o.Key != null && string.Equals(o.Key, wanted, StringComparison.CurrentCultureIgnoreCase)) ?? LookGroupOption.All;
+        if (_groupToSelect != null) { _groupToSelect = null; _groupChosen = true; }
         SelectedLook = Looks.FirstOrDefault(l => l.Lut?.Path == selectedPath) ?? Looks[0];
         _suppress = false;
         if (_lutLibrary.Errors.Count > 0)
@@ -209,9 +226,19 @@ public sealed partial class AdjustViewModel : ObservableObject, IDisposable
     async Task AddLut()
     {
         if (_dialogs.PickFiles("3D LUT (*.cube)|*.cube", "Add looks (.cube)") is not { } files) return;
-        var added = await _lutLibrary.AddAsync(files,
+
+        // Into one of your groups (or a new one): never into the built-in brands
+        var userGroups = await _lutLibrary.GetUserGroupsAsync();
+        var suggested = SelectedGroup?.Key is { } k && userGroups.Contains(k) ? k : "";
+        if (await _dialogs.AskLookGroupAsync(userGroups, suggested, files.Count) is not { } group) return;
+
+        var result = await _lutLibrary.AddAsync(files, group,
             (f, ex) => _dialogs.ErrorAsync($"{Path.GetFileName(f)} can't be used as a look.\n{ex.Message}", ex));
-        if (added > 0) _toasts.ShowSuccess($"{added} look(s) added.", "Looks");
+        if (result.Added == 0) return;
+        _toasts.ShowSuccess($"{result.Added} look(s) added to {result.Group}.", "Looks");
+        // Show them: the reload (queued by the library) may or may not have run yet
+        if (GroupOptions.FirstOrDefault(o => o.Key == result.Group) is { } option) SelectedGroup = option;
+        else _groupToSelect = result.Group;
     }
 
     /// <summary>Photo the look tiles are previewed on (any size; it is shrunk to a tile).</summary>
