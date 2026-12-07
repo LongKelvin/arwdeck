@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.Windows.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -40,6 +41,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     readonly ThumbnailCache _cache;
     readonly IToastService _toasts;
     readonly IShellService _shell;
+    readonly ILutLibrary _luts;
 
     public IReadOnlyList<ThemeOptionViewModel> Themes { get; }
     public IReadOnlyList<AccentOptionViewModel> Accents { get; }
@@ -49,9 +51,9 @@ public sealed partial class SettingsViewModel : ObservableObject
     [ObservableProperty] bool _useWindowsAccent;
     [ObservableProperty] string _cacheText = "";
 
-    public SettingsViewModel(ISettingsStore settings, ThumbnailCache cache, IDialogService dialogs, IToastService toasts, IShellService shell)
+    public SettingsViewModel(ISettingsStore settings, ThumbnailCache cache, IDialogService dialogs, IToastService toasts, IShellService shell, ILutLibrary luts)
     {
-        _settings = settings; _cache = cache; _toasts = toasts; _shell = shell;
+        _settings = settings; _cache = cache; _toasts = toasts; _shell = shell; _luts = luts;
         var s = settings.Current;
         var light = ThemeService.LightTokens; var dark = ThemeService.DarkTokens;
         Themes =
@@ -66,6 +68,10 @@ public sealed partial class SettingsViewModel : ObservableObject
         _useWindowsAccent = s.UseWindowsAccent;
         Export = new ExportOptionsViewModel(s.Export, dialogs);
         UpdateCacheText();
+        var groups = new System.Windows.Data.ListCollectionView(LookGroups);
+        groups.GroupDescriptions.Add(new System.Windows.Data.PropertyGroupDescription(nameof(LookGroupOption.Section)));
+        LookGroupsView = groups;
+        _ = LoadLookGroupsAsync();
     }
 
     void PickTheme(OptionViewModel o)
@@ -110,6 +116,42 @@ public sealed partial class SettingsViewModel : ObservableObject
         }
         catch (Exception ex) { _toasts.ShowError(ex.Message, "Couldn't clear the cache"); }
         UpdateCacheText();
+    }
+
+    // ---------------------------------------------------------------- looks
+
+    /// <summary>"All looks" and every group: which one the editor opens on.</summary>
+    public ObservableCollection<LookGroupOption> LookGroups { get; } = new() { LookGroupOption.All };
+    public System.ComponentModel.ICollectionView LookGroupsView { get; }
+    [ObservableProperty] LookGroupOption? _defaultLookGroup = LookGroupOption.All;
+    bool _loadingGroups;
+
+    partial void OnDefaultLookGroupChanged(LookGroupOption? value)
+    {
+        if (_loadingGroups || value == null) return;
+        _settings.Current.DefaultLookGroup = value.Key;   // null = all looks
+        _settings.Save();
+    }
+
+    async Task LoadLookGroupsAsync()
+    {
+        var options = LookGroupOption.From(await _luts.GetAsync());
+        _loadingGroups = true;
+        LookGroups.Clear();
+        foreach (var o in options) LookGroups.Add(o);
+        // A saved group that no longer exists falls back to all looks (the setting itself is kept, it may come back)
+        DefaultLookGroup = LookGroups.FirstOrDefault(o => o.Key != null && o.Key == _settings.Current.DefaultLookGroup) ?? LookGroupOption.All;
+        _loadingGroups = false;
+    }
+
+    [RelayCommand] void OpenLooksFolder() => _shell.OpenFolder(_luts.UserFolder);
+
+    [RelayCommand]
+    async Task ReloadLooks()
+    {
+        await _luts.ReloadAsync();
+        await LoadLookGroupsAsync();
+        _toasts.ShowSuccess("Looks reloaded.", "Looks");
     }
 
     [RelayCommand] void OpenGitHub() => _shell.OpenUrl(GitHubUrl);
