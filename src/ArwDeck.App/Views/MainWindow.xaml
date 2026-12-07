@@ -230,7 +230,7 @@
                 <Grid>
                     <!-- Empty state -->
                     <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="560"
-                                Visibility="{Binding HasCard, Converter={StaticResource InverseBoolToVis}}">
+                                Visibility="{Binding ShowEmptyState, Converter={StaticResource BoolToVis}}">
                         <Image Source="{StaticResource LogoMark}" Width="72" Height="72" Margin="0,0,0,18"/>
                         <TextBlock Text="Connect your camera" FontSize="22" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,0,0,12"/>
                         <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" LineHeight="22" TextAlignment="Center">
@@ -349,6 +349,47 @@
                             </DataTemplate>
                         </ListBox.ItemTemplate>
                     </ListBox>
+
+                    <!-- Loading: placeholder tiles (same size and spacing as real ones) pulse until the first items arrive -->
+                    <ItemsControl ItemsSource="{Binding Skeletons}" IsHitTestVisible="False" Focusable="False" ClipToBounds="True"
+                                  VerticalAlignment="Top" Margin="16,12,30,12" Visibility="{Binding IsLoading, Converter={StaticResource BoolToVis}}">
+                        <ItemsControl.Style>
+                            <Style TargetType="ItemsControl">
+                                <Style.Triggers>
+                                    <Trigger Property="IsVisible" Value="True">
+                                        <Trigger.EnterActions>
+                                            <BeginStoryboard x:Name="SkeletonPulse">
+                                                <Storyboard RepeatBehavior="Forever" AutoReverse="True">
+                                                    <DoubleAnimation Storyboard.TargetProperty="Opacity" From="1" To="0.45" Duration="0:0:0.8">
+                                                        <DoubleAnimation.EasingFunction><SineEase EasingMode="EaseInOut"/></DoubleAnimation.EasingFunction>
+                                                    </DoubleAnimation>
+                                                </Storyboard>
+                                            </BeginStoryboard>
+                                        </Trigger.EnterActions>
+                                        <Trigger.ExitActions>
+                                            <RemoveStoryboard BeginStoryboardName="SkeletonPulse"/>
+                                        </Trigger.ExitActions>
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </ItemsControl.Style>
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Width="{Binding TileWidth, RelativeSource={RelativeSource AncestorType=Window}}" Margin="9,9,9,9">
+                                    <Border Height="{Binding TileHeight, RelativeSource={RelativeSource AncestorType=Window}}" Background="{DynamicResource ThumbBrush}" CornerRadius="5"/>
+                                    <Border Height="10" Width="96" HorizontalAlignment="Left" Margin="4,10,0,0" Background="{DynamicResource LineBrush}" CornerRadius="3"/>
+                                    <Border Height="8" Width="64" HorizontalAlignment="Left" Margin="4,7,0,2" Background="{DynamicResource LineBrush}" CornerRadius="3"/>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Border HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,18" Padding="14,7" CornerRadius="16" IsHitTestVisible="False"
+                            Background="{DynamicResource OverlayBrush}" Visibility="{Binding IsLoading, Converter={StaticResource BoolToVis}}">
+                        <TextBlock Text="{Binding LoadingText}" FontSize="12.5" Typography.NumeralAlignment="Tabular"/>
+                    </Border>
                 </Grid>
             </DockPanel>
         </Grid>
