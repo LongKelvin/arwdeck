@@ -10,8 +10,12 @@ public sealed class FileCopier
     /// <summary>Files of the given shots worth copying (no sidecar XML, thumbnails or proxies).</summary>
     public static List<string> CopyableFiles(IEnumerable<MediaItem> items) =>
         items.SelectMany(i => i.Files)
-             .Where(f => !f.EndsWith("M01.XML", StringComparison.OrdinalIgnoreCase) && !f.Contains(@"\THMBNL\") && !f.Contains(@"\SUB\"))
+             .Where(f => !f.EndsWith("M01.XML", StringComparison.OrdinalIgnoreCase) && !InFolder(f, "THMBNL") && !InFolder(f, "SUB"))
              .ToList();
+
+    /// <summary>True when the file sits in a folder named <paramref name="folder"/> (either path separator).</summary>
+    public static bool InFolder(string file, string folder) =>
+        file.Contains($"\\{folder}\\", StringComparison.Ordinal) || file.Contains($"/{folder}/", StringComparison.Ordinal);
 
     public Task<CopyResult> CopyAsync(IReadOnlyList<string> files, string dest, IProgress<CopyProgress>? progress, CancellationToken ct) =>
         Task.Run(() =>

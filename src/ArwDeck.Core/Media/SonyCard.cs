@@ -325,9 +325,11 @@ public sealed class SonyCard
                 {
                     if (!File.Exists(f)) continue;
                     File.SetAttributes(f, FileAttributes.Normal);
-                    Microsoft.VisualBasic.FileIO.FileSystem.DeleteFile(f,
-                        Microsoft.VisualBasic.FileIO.UIOption.OnlyErrorDialogs,
-                        Microsoft.VisualBasic.FileIO.RecycleOption.SendToRecycleBin);
+                    if (OperatingSystem.IsWindows())
+                        Microsoft.VisualBasic.FileIO.FileSystem.DeleteFile(f,
+                            Microsoft.VisualBasic.FileIO.UIOption.OnlyErrorDialogs,
+                            Microsoft.VisualBasic.FileIO.RecycleOption.SendToRecycleBin);
+                    else File.Delete(f); // the Recycle Bin call is Windows only
                     result.FilesDeleted++;
                 }
                 catch (Exception ex) { allGone = false; result.Errors.Add($"{Path.GetFileName(f)}: {ex.Message}"); }

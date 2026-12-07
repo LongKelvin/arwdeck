@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Cross-platform (Linux / macOS / Windows) infrastructure for the Avalonia client (src/ArwDeck.Desktop).
+    The portable files of ArwDeck.Infrastructure are compiled in by link, so there is one copy of that code and the
+    Windows project stays as it is. WIC/WPF decoding is replaced by SkiaSharp (Skia*.cs in this folder).
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>ArwDeck.Infrastructure</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\ArwDeck.Infrastructure\AppPaths.cs" Link="Shared\AppPaths.cs" />
+    <Compile Include="..\ArwDeck.Infrastructure\GlobalUsings.cs" Link="Shared\GlobalUsings.cs" />
+    <Compile Include="..\ArwDeck.Infrastructure\JsonSettingsStore.cs" Link="Shared\JsonSettingsStore.cs" />
+    <Compile Include="..\ArwDeck.Infrastructure\LutLibrary.cs" Link="Shared\LutLibrary.cs" />
+    <Compile Include="..\ArwDeck.Infrastructure\MagickImageEncoder.cs" Link="Shared\MagickImageEncoder.cs" />
+    <Compile Include="..\ArwDeck.Infrastructure\MagickMetadataReader.cs" Link="Shared\MagickMetadataReader.cs" />
+    <Compile Include="..\ArwDeck.Infrastructure\SqliteAnalysisStore.cs" Link="Shared\SqliteAnalysisStore.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- AnyCPU carries the Linux (x64/arm64), macOS (x64/arm64) and Windows natives. -->
+    <PackageReference Include="Magick.NET-Q16-AnyCPU" Version="15.1.1" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.0" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="11.0.0" />
+    <!-- Same SkiaSharp as Avalonia.Skia, so the app ships one copy of libSkiaSharp. -->
+    <PackageReference Include="SkiaSharp" Version="3.119.4" />
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux" Version="3.119.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ArwDeck.Core\ArwDeck.Core.csproj" />
+  </ItemGroup>
+
+</Project>

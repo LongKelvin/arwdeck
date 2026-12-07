@@ -1,0 +1,30 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:ArwDeck.ViewModels"
+             x:Class="ArwDeck.Views.ExportOptionsView" x:DataType="vm:ExportOptionsViewModel">
+    <StackPanel Spacing="4">
+        <TextBlock Text="Format" Classes="muted" FontSize="12"/>
+        <ComboBox ItemsSource="{x:Static vm:ExportOptionsViewModel.Formats}" SelectedValueBinding="{Binding Value}" DisplayMemberBinding="{Binding Label}"
+                  SelectedValue="{Binding Format}" HorizontalAlignment="Stretch" Margin="0,0,0,8"/>
+        <StackPanel IsVisible="{Binding IsJpeg}" Spacing="2">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Right" Text="{Binding JpegQuality}"/>
+                <TextBlock Text="JPEG quality" Classes="muted" FontSize="12"/>
+            </DockPanel>
+            <Slider Minimum="70" Maximum="100" IsSnapToTickEnabled="True" TickFrequency="1" Value="{Binding JpegQuality}"/>
+            <CheckBox IsChecked="{Binding FullChroma}">
+                <TextBlock Text="Full colour resolution (4:4:4, sharper reds/blues; the camera uses 4:2:2)" TextWrapping="Wrap"/>
+            </CheckBox>
+        </StackPanel>
+        <TextBlock Text="Long side" Classes="muted" FontSize="12" Margin="0,6,0,0"/>
+        <ComboBox ItemsSource="{x:Static vm:ExportOptionsViewModel.Sizes}" SelectedValueBinding="{Binding Value}" DisplayMemberBinding="{Binding Label}"
+                  SelectedValue="{Binding LongSide}" IsEnabled="{Binding CanResize}" HorizontalAlignment="Stretch" Margin="0,0,0,8"/>
+        <CheckBox IsChecked="{Binding CopyOriginalRaw}" Content="Also copy the original RAW (.ARW)"/>
+        <CheckBox IsChecked="{Binding CopyOriginalJpeg}" Content="Also copy the original camera JPG"/>
+        <TextBlock Text="Folder" Classes="muted" FontSize="12" Margin="0,6,0,0"/>
+        <DockPanel>
+            <Button DockPanel.Dock="Right" Content="Browse…" Padding="10,0" Margin="6,0,0,0" Command="{Binding BrowseCommand}"/>
+            <TextBox Text="{Binding Folder}"/>
+        </DockPanel>
+    </StackPanel>
+</UserControl>

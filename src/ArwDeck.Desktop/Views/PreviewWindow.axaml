@@ -1,0 +1,100 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:ArwDeck.ViewModels"
+        xmlns:v="using:ArwDeck.Views"
+        xmlns:c="using:ArwDeck.Controls"
+        xmlns:th="using:ArwDeck.Theming"
+        x:Class="ArwDeck.Views.PreviewWindow" x:DataType="vm:PreviewViewModel"
+        Title="{Binding Title}" Width="1320" Height="860" WindowStartupLocation="CenterOwner" Icon="/Assets/app.ico">
+    <Window.KeyBindings>
+        <KeyBinding Gesture="Left" Command="{Binding PreviousCommand}"/>
+        <KeyBinding Gesture="Right" Command="{Binding NextCommand}"/>
+        <KeyBinding Gesture="Space" Command="{Binding TogglePlayCommand}"/>
+        <KeyBinding Gesture="Delete" Command="{Binding DeleteCommand}"/>
+    </Window.KeyBindings>
+    <DockPanel>
+        <Border DockPanel.Dock="Bottom" Background="{DynamicResource ChromeBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0" Padding="16,10">
+            <DockPanel>
+                <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" Spacing="4">
+                    <c:ToolButton Icon="{x:Static th:Icons.Info}" Content="Info" Command="{Binding ToggleInfoCommand}" Height="34" ToolTip.Tip="Photo details (I)"/>
+                    <c:ToolButton Icon="{x:Static th:Icons.Edit}" Content="Edit" Command="{Binding ToggleEditCommand}" Height="34" Margin="0,0,6,0" ToolTip.Tip="Quick edit (E)"/>
+                    <Button Width="34" Padding="0" Command="{Binding PreviousCommand}" ToolTip.Tip="Previous (←)"><c:LineIcon Data="{x:Static th:Icons.ChevronLeft}" Width="12" Height="12"/></Button>
+                    <Button Width="34" Padding="0" Margin="0,0,6,0" Command="{Binding NextCommand}" ToolTip.Tip="Next (→)"><c:LineIcon Data="{x:Static th:Icons.ChevronRight}" Width="12" Height="12"/></Button>
+                    <c:ToolButton Classes="danger boxed" Icon="{x:Static th:Icons.Delete}" Content="Delete" Height="34" BorderBrush="{DynamicResource DangerLineBrush}"
+                                  Command="{Binding DeleteCommand}" ToolTip.Tip="Delete (Del)"/>
+                </StackPanel>
+                <c:ToolButton DockPanel.Dock="Left" Classes="boxed" Icon="{x:Static th:Icons.Play}" Content="Play" Height="34" Margin="0,0,10,0"
+                              Command="{Binding PlayExternalCommand}" IsVisible="{Binding IsVideo}" ToolTip.Tip="Open the clip in your video player (Space)"/>
+                <TextBlock Text="{Binding Caption}" VerticalAlignment="Center" Margin="12,0" Classes="muted" TextTrimming="CharacterEllipsis"/>
+            </DockPanel>
+        </Border>
+
+        <Grid ColumnDefinitions="*,Auto">
+            <Panel Background="{DynamicResource SunkenBrush}">
+                <Panel.ContextMenu>
+                    <ContextMenu>
+                        <MenuItem Header="Quick edit" InputGesture="E" Command="{Binding ToggleEditCommand}"/>
+                        <MenuItem Header="Details" InputGesture="I" Command="{Binding ToggleInfoCommand}"/>
+                        <MenuItem Header="Export…" Command="{Binding ExportCommand}"/>
+                        <Separator/>
+                        <MenuItem Header="Show in file manager" Command="{Binding RevealCommand}"/>
+                        <Separator/>
+                        <MenuItem Classes="danger" Header="Delete…" InputGesture="Delete" Command="{Binding DeleteCommand}"/>
+                    </ContextMenu>
+                </Panel.ContextMenu>
+                <Image Source="{Binding DisplayImage}" Stretch="Uniform" Margin="16" RenderOptions.BitmapInterpolationMode="MediumQuality" IsVisible="{Binding !IsEdit}"/>
+                <v:EditorCanvas DataContext="{Binding Editor}" ShowNavigation="False" IsVisible="{Binding $parent[Window].((vm:PreviewViewModel)DataContext).IsEdit}"/>
+                <Border Width="64" Height="64" CornerRadius="32" Background="#A6000000" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding IsVideo}"
+                        Cursor="Hand" PointerPressed="PlayOverlay_PointerPressed">
+                    <c:LineIcon Data="{x:Static th:Icons.Play}" Foreground="White" Width="26" Height="26" Margin="5,0,0,0"/>
+                </Border>
+                <TextBlock Text="{Binding Message}" HorizontalAlignment="Center" VerticalAlignment="Center" Classes="muted"/>
+            </Panel>
+
+            <!-- Side panel: Info | Edit -->
+            <Border Grid.Column="1" Width="360" Background="{DynamicResource ChromeBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1,0,0,0"
+                    IsVisible="{Binding IsPanelOpen}">
+                <DockPanel>
+                    <DockPanel DockPanel.Dock="Top" Margin="20,14,14,6">
+                        <Button DockPanel.Dock="Right" Classes="ghost" Command="{Binding ClosePanelCommand}" Padding="8,0" MinHeight="28" ToolTip.Tip="Close panel (Esc)">
+                            <c:LineIcon Data="{x:Static th:Icons.Close}" Width="10" Height="10"/>
+                        </Button>
+                        <Border Classes="segmentHost" HorizontalAlignment="Left">
+                            <StackPanel Orientation="Horizontal">
+                                <RadioButton Classes="segment" Content="Info" Height="30" Padding="14,0" GroupName="panel" IsChecked="{Binding IsInfo, Mode=OneWay}" Command="{Binding ShowInfoCommand}"/>
+                                <RadioButton Classes="segment" Content="Edit" Height="30" Padding="14,0" GroupName="panel" IsChecked="{Binding IsEdit, Mode=OneWay}" Command="{Binding ShowEditCommand}"/>
+                            </StackPanel>
+                        </Border>
+                    </DockPanel>
+                    <Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0" Padding="20,12,20,14" IsVisible="{Binding IsEdit}">
+                        <DockPanel>
+                            <c:ToolButton DockPanel.Dock="Right" Content="Reset" Icon="{x:Static th:Icons.Reset}" Height="34" Padding="8,0,10,0"
+                                          Foreground="{DynamicResource MutedBrush}" Command="{Binding Editor.ResetCommand, FallbackValue={x:Null}}"/>
+                            <c:ToolButton Classes="primary" Content="Export photo…" Icon="{x:Static th:Icons.Export}" Height="34" Margin="0,0,8,0" Command="{Binding ExportCommand}"/>
+                        </DockPanel>
+                    </Border>
+                    <Panel>
+                        <ScrollViewer IsVisible="{Binding IsInfo}">
+                            <ItemsControl ItemsSource="{Binding Info}" Margin="20,4,20,16">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:InfoRow">
+                                        <Panel>
+                                            <TextBlock Text="{Binding Label}" FontSize="12" FontWeight="SemiBold" Margin="0,16,0,6" Classes="muted" IsVisible="{Binding IsHeader}"/>
+                                            <DockPanel Margin="0,3" IsVisible="{Binding !IsHeader}">
+                                                <TextBlock Text="{Binding Label}" Width="118" Classes="muted" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Label}"/>
+                                                <SelectableTextBlock Text="{Binding Value}" TextWrapping="Wrap"/>
+                                            </DockPanel>
+                                        </Panel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                        <ScrollViewer IsVisible="{Binding IsEdit}">
+                            <v:AdjustView DataContext="{Binding Editor.Adjust, FallbackValue={x:Null}}" Margin="20,0,20,12"/>
+                        </ScrollViewer>
+                    </Panel>
+                </DockPanel>
+            </Border>
+        </Grid>
+    </DockPanel>
+</Window>

@@ -1,0 +1,33 @@
+name: desktop (linux, macos)
+
+# The Avalonia client (src/ArwDeck.Desktop): build + Core tests on Linux and macOS, and a package of each as an artifact.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            rid: linux-x64
+          - os: macos-latest
+            rid: osx-arm64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # the build number is the commit count
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '11.0.x'
+      - run: dotnet build ArwDeck.Desktop.slnx -c Release
+      - run: dotnet test --solution ArwDeck.Desktop.slnx -c Release --no-build
+      - run: bash installer/desktop/build.sh ${{ matrix.rid }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: arwdeck-${{ matrix.rid }}
+          path: installer/output/*

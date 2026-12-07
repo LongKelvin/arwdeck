@@ -1,0 +1,23 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:ArwDeck.ViewModels"
+             x:Class="ArwDeck.Views.LookGroupPickerView" x:DataType="vm:LookGroupPickerViewModel">
+    <StackPanel>
+        <TextBlock Text="Group name" FontSize="12" Classes="muted" Margin="0,0,0,4"/>
+        <TextBox Text="{Binding Name}" MaxLength="40"/>
+        <TextBlock Text="Your groups" FontSize="12" Classes="muted" Margin="0,14,0,6"/>
+        <ItemsControl Name="Groups" ItemsSource="{Binding Existing}">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="x:String">
+                    <Button Content="{Binding}" MinHeight="30" Padding="12,0" Margin="0,0,6,6" FontSize="12"
+                            Command="{Binding #Groups.((vm:LookGroupPickerViewModel)DataContext).PickCommand}" CommandParameter="{Binding}"/>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <TextBlock Text="A name that isn't in the list creates a new group. Your groups stay apart from the built-in brands."
+                   TextWrapping="Wrap" FontSize="12" Margin="0,6,0,0" Classes="muted"/>
+    </StackPanel>
+</UserControl>
