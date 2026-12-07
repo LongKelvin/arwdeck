@@ -17,26 +17,6 @@
                 <ResourceDictionary Source="/ArwDeck;component/Themes/Theme.xaml"/>
             </ResourceDictionary.MergedDictionaries>
             <conv:BoolToVisibilityConverter x:Key="BoolToVis"/>
-
-            <!-- Square icon button for the tool rail and the zoom pill -->
-            <Style x:Key="RailButton" TargetType="Button" BasedOn="{StaticResource Tool}">
-                <Setter Property="Width" Value="36"/>
-                <Setter Property="Height" Value="36"/>
-                <Setter Property="MinHeight" Value="36"/>
-                <Setter Property="Padding" Value="0"/>
-                <Setter Property="Margin" Value="0,0,0,6"/>
-                <Setter Property="Background" Value="{DynamicResource OverlayBrush}"/>
-            </Style>
-            <Style x:Key="RailIcon" TargetType="Path">
-                <Setter Property="Stroke" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
-                <Setter Property="StrokeThickness" Value="2"/>
-                <Setter Property="StrokeLineJoin" Value="Round"/>
-                <Setter Property="StrokeStartLineCap" Value="Round"/>
-                <Setter Property="StrokeEndLineCap" Value="Round"/>
-                <Setter Property="Width" Value="16"/>
-                <Setter Property="Height" Value="16"/>
-                <Setter Property="Stretch" Value="Uniform"/>
-            </Style>
         </ResourceDictionary>
     </Window.Resources>
 
@@ -52,92 +32,7 @@
                 <RowDefinition Height="100"/>
             </Grid.RowDefinitions>
 
-            <!-- Preview: tool rail on the left, viewport (zoom / pan / crop box) filling the rest -->
-            <DockPanel Grid.Column="0" Grid.Row="0" Background="{DynamicResource SunkenBrush}">
-                <Border DockPanel.Dock="Left" Width="58" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,1,0"
-                        Visibility="{Binding ShowGeometry, Converter={StaticResource BoolToVis}}">
-                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-                        <Button Style="{StaticResource RailButton}" ToolTip="Rotate left (L)" Command="{Binding RotateLeftCommand}" AutomationProperties.Name="Rotate left">
-                            <Path Data="M3 12a9 9 0 1 0 3-6.7L3 8 M3 3v5h5" Style="{StaticResource RailIcon}"/>
-                        </Button>
-                        <Button Style="{StaticResource RailButton}" ToolTip="Rotate right (R)" Command="{Binding RotateRightCommand}" AutomationProperties.Name="Rotate right">
-                            <Path Data="M21 12a9 9 0 1 1-3-6.7L21 8 M21 3v5h-5" Style="{StaticResource RailIcon}"/>
-                        </Button>
-                        <Button Style="{StaticResource RailButton}" ToolTip="Flip horizontally (H)" Command="{Binding FlipHorizontalCommand}" AutomationProperties.Name="Flip horizontally">
-                            <Path Data="M8 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3 M16 3h3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-3 M12 2v2 M12 8v2 M12 14v2 M12 20v2" Style="{StaticResource RailIcon}"/>
-                        </Button>
-                        <Button Style="{StaticResource RailButton}" ToolTip="Flip vertically (V)" Command="{Binding FlipVerticalCommand}" AutomationProperties.Name="Flip vertically">
-                            <Path Data="M21 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v3 M21 16v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3 M2 12h2 M8 12h2 M14 12h2 M20 12h2" Style="{StaticResource RailIcon}"/>
-                        </Button>
-                        <Button ToolTip="Crop (C)" Command="{Binding ToggleCropCommand}" AutomationProperties.Name="Crop">
-                            <Button.Style>
-                                <Style TargetType="Button" BasedOn="{StaticResource RailButton}">
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding IsCropping}" Value="True">
-                                            <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
-                                            <Setter Property="BorderThickness" Value="2"/>
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </Button.Style>
-                            <Path Data="M6 2v14a2 2 0 0 0 2 2h14 M18 22V8a2 2 0 0 0-2-2H2" Style="{StaticResource RailIcon}"/>
-                        </Button>
-                        <Rectangle Height="1" Margin="4,2,4,8" Fill="{DynamicResource LineBrush}"/>
-                        <Button Style="{StaticResource RailButton}" ToolTip="Undo (Ctrl+Z)" Command="{Binding UndoCommand}" AutomationProperties.Name="Undo">
-                            <Path Data="M9 14L4 9l5-5 M4 9h10.5a5.5 5.5 0 0 1 0 11H11" Style="{StaticResource RailIcon}"/>
-                        </Button>
-                        <Button Style="{StaticResource RailButton}" ToolTip="Redo (Ctrl+Y)" Command="{Binding RedoCommand}" AutomationProperties.Name="Redo">
-                            <Path Data="M15 14l5-5-5-5 M20 9H9.5a5.5 5.5 0 0 0 0 11H13" Style="{StaticResource RailIcon}"/>
-                        </Button>
-                    </StackPanel>
-                </Border>
-                <Grid>
-                <local:ImageStage Source="{Binding PreviewImage}" Zoom="{Binding Zoom, Mode=TwoWay}" MaxZoom="{x:Static vm:EditorViewModel.MaxZoom}"
-                                  IsCropping="{Binding IsCropping}" CropRect="{Binding CropDraft, Mode=TwoWay}"/>
-                <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="24,20" Padding="10,6"
-                        Background="{DynamicResource OverlayBrush}" CornerRadius="8" Visibility="{Binding BusyText, Converter={StaticResource BoolToVis}}">
-                    <TextBlock Text="{Binding BusyText}"/>
-                </Border>
-                <Border HorizontalAlignment="Right" VerticalAlignment="Top" Margin="24,20" Padding="10,6" Background="{DynamicResource OverlayBrush}" CornerRadius="8">
-                    <TextBlock Text="{Binding InfoText}" Foreground="{DynamicResource MutedBrush}" FontSize="12"/>
-                </Border>
-                <!-- Crop bar: only while the box is open -->
-                <Border HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,16" Padding="12,8" CornerRadius="10"
-                        Background="{DynamicResource OverlayBrush}" Visibility="{Binding IsCropping, Converter={StaticResource BoolToVis}}">
-                    <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="Drag the box to crop" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" Margin="0,0,14,0" FontSize="12"/>
-                        <Button Content="Whole picture" Command="{Binding ResetCropBoxCommand}" Margin="0,0,6,0" Height="30" ToolTip="Select everything again"/>
-                        <Button Content="Cancel" Command="{Binding CancelCropCommand}" Margin="0,0,6,0" Height="30" ToolTip="Esc"/>
-                        <Button Content="Apply" Style="{StaticResource ToolPrimary}" Command="{Binding ApplyCropCommand}" Height="30" ToolTip="Enter"/>
-                    </StackPanel>
-                </Border>
-                <Button HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="24,20" Content="Hold \ to compare" Background="{DynamicResource OverlayBrush}"
-                        PreviewMouseLeftButtonDown="Compare_Down" PreviewMouseLeftButtonUp="Compare_Up" MouseLeave="Compare_Up"/>
-                <!-- Zoom: viewport only. Wheel zooms around the pointer, double-click toggles fit / 2.5x, drag pans when zoomed -->
-                <Border HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,20" Padding="4" CornerRadius="10" Background="{DynamicResource OverlayBrush}">
-                    <StackPanel Orientation="Horizontal">
-                        <Button Style="{StaticResource RailButton}" Margin="0" Command="{Binding ZoomOutCommand}" ToolTip="Zoom out (-)" AutomationProperties.Name="Zoom out">
-                            <Path Data="M11 3a8 8 0 1 0 0 16 8 8 0 0 0 0-16z M21 21l-4.35-4.35 M8 11h6" Style="{StaticResource RailIcon}"/>
-                        </Button>
-                        <TextBlock Text="{Binding ZoomText}" Width="46" TextAlignment="Center" VerticalAlignment="Center" Typography.NumeralAlignment="Tabular"/>
-                        <Button Style="{StaticResource RailButton}" Margin="0,0,4,0" Command="{Binding ZoomInCommand}" ToolTip="Zoom in (+)" AutomationProperties.Name="Zoom in">
-                            <Path Data="M11 3a8 8 0 1 0 0 16 8 8 0 0 0 0-16z M21 21l-4.35-4.35 M11 8v6 M8 11h6" Style="{StaticResource RailIcon}"/>
-                        </Button>
-                        <Button Style="{StaticResource RailButton}" Margin="0" Command="{Binding ZoomFitCommand}" ToolTip="Fit to window (0)" AutomationProperties.Name="Fit to window">
-                            <Path Data="M8 3H5a2 2 0 0 0-2 2v3 M21 8V5a2 2 0 0 0-2-2h-3 M3 16v3a2 2 0 0 0 2 2h3 M16 21h3a2 2 0 0 0 2-2v-3" Style="{StaticResource RailIcon}"/>
-                        </Button>
-                    </StackPanel>
-                </Border>
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="24,20">
-                    <Button Width="34" Padding="0" Command="{Binding PreviousCommand}" Margin="0,0,4,0" Background="{DynamicResource OverlayBrush}" ToolTip="Previous (←)" AutomationProperties.Name="Previous photo">
-                        <Path Data="M15 18l-6-6 6-6" Stroke="{DynamicResource TextBrush}" StrokeThickness="2" Width="12" Height="12" Stretch="Uniform"/>
-                    </Button>
-                    <Button Width="34" Padding="0" Command="{Binding NextCommand}" Background="{DynamicResource OverlayBrush}" ToolTip="Next (→)" AutomationProperties.Name="Next photo">
-                        <Path Data="M9 18l6-6-6-6" Stroke="{DynamicResource TextBrush}" StrokeThickness="2" Width="12" Height="12" Stretch="Uniform"/>
-                    </Button>
-                </StackPanel>
-                </Grid>
-            </DockPanel>
+            <v:EditorCanvas Grid.Column="0" Grid.Row="0"/>
 
             <!-- Filmstrip -->
             <ListBox x:Name="Strip" Grid.Column="0" Grid.Row="1" ItemsSource="{Binding Strip}" SelectedItem="{Binding Current}"
