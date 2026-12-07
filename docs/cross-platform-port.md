@@ -51,37 +51,58 @@ src/
 
 ## Tasks
 
-Status: `[ ]` todo · `[x]` done
+Status: `[x]` done · `[~]` done with a known gap · `[ ]` todo
 
-### P0: skeleton (runs and shows a folder)
-- [ ] T1 `ArwDeck.Infrastructure.Portable`: link portable files, Magick AnyCPU, Sqlite.
-- [ ] T2 `SkiaImageLoader : IImageLoader` (JPEG decode with scaling, EXIF orientation, RAW → embedded preview).
-- [ ] T3 `SkiaBitmaps` + `PortableThumbnailCache` (quick EXIF thumbnail, sharp 360 px, disk cache), `PortablePhotoAnalyzer`.
-- [ ] T4 `ArwDeck.Ai.Portable` (linked sources, CPU OnnxRuntime).
-- [ ] T5 `ArwDeck.Desktop` Avalonia app: DI host, theme (port `Theme.xaml` colours), `MainWindow` shell.
-- [ ] T6 Add the new projects to `ArwDeck.sln`; `dotnet build` stays green for the WPF app.
+### P0: skeleton
+- [x] T1 `ArwDeck.Infrastructure.Portable`: linked portable files, Magick AnyCPU, Sqlite.
+- [x] T2 `SkiaImageLoader : IImageLoader` (JPEG DCT-scaled decode, EXIF orientation, RAW → embedded preview, bionz via `ARWDECK_BIONZ`).
+- [x] T3 Skia thumbnails/previews (`SkiaBitmaps`), portable `ThumbnailCache` and `PhotoAnalyzer`.
+- [x] T4 `ArwDeck.Ai.Portable` (linked sources, CPU ONNX Runtime).
+- [x] T5 `ArwDeck.Desktop` Avalonia 12 app: DI, Safelight theme tokens + styles, line icons instead of Segoe glyphs.
+- [x] T6 `ArwDeck.Desktop.slnx` (Core, portable projects, Desktop, Core tests). `ArwDeck.sln` unchanged and still green.
 
 ### P1: main workflow
-- [ ] T7 Card detection (`PortableDriveMonitor`, poll) + open folder.
-- [ ] T8 Gallery: virtualized thumbnail grid, selection, filters, quick looks.
-- [ ] T9 Preview window (zoom/pan `ImageStage` port) + video thumbnail placeholder.
-- [ ] T10 Export (options dialog, progress, `ExportService`).
-- [ ] T11 Settings window (theme, cache, AI toggle).
+- [x] T7 Card detection (mount polling) + open folder (Avalonia storage pickers).
+- [x] T8 Gallery: virtualized `ItemsRepeater` contact-sheet grid, click / Ctrl-Cmd / Shift / right-click selection, arrows, menus.
+- [~] T9 Preview (zoom/pan viewport, info, quick edit). Clips open in the system player (no built-in video player).
+- [x] T10 Export, copy, delete (progress dialogs, toasts).
+- [x] T11 Settings window.
 
 ### P2: editing and AI
-- [ ] T12 Editor + Adjust panel (looks, tone, crop/rotate overlay).
-- [ ] T13 Cull window (AI scores, duplicates).
+- [x] T12 Editor + adjust panel (looks, sliders, crop/rotate/flip, undo, compare, filmstrip, batch).
+- [x] T13 Cull window (duplicates).
 
 ### P3: ship
-- [ ] T14 Publish scripts: `linux-x64` tar.gz + `.desktop`; `osx-arm64`/`osx-x64` `.app` bundle (unsigned).
-- [ ] T15 CI job: build the Desktop project on ubuntu + macos runners.
+- [x] T14 `installer/desktop/build.sh`: Linux tar.gz (+ `install.sh`, desktop entry); macOS `Arw Deck.app` zip (unsigned).
+      The CLIP model is not bundled; `download-ai-model.sh` fetches it into the data folder.
+- [x] T15 CI: `.github/workflows/desktop.yml` builds, tests and packages on ubuntu (linux-x64) and macos (osx-arm64).
 
+### Verified
+- Windows (same Avalonia build): gallery, selection, preview, quick edit with live looks, editor, crop mode, full-size export.
+- linux-x64 and osx-arm64/osx-x64 publish with all native libraries; macOS x64 binary starts in the VM (GUI test pending a login).
+
+### Remaining
+- [ ] Hands-on test on a Linux desktop (GNOME/KDE, X11 + Wayland/XWayland) and on an Apple Silicon Mac.
+- [ ] macOS: native menu bar (`NativeMenu`), signing + notarization, `.dmg`.
+- [ ] Linux: Flatpak or AppImage; move deletes to the freedesktop Trash instead of deleting outright.
+- [ ] Built-in video playback (LibVLCSharp) if the external player isn't enough.
+- [ ] Extract shared view models into `ArwDeck.Presentation` (touches the WPF app, so done later on purpose).
+
+## Decisions and limits
+
+- **macOS = Apple Silicon only.** Magick.NET 15 and ONNX Runtime 1.24 ship no osx-x64 natives, so an Intel Mac build would have no
+  export/metadata (Magick) and no AI. Intel Macs can keep using the Wine route or an older build.
+- **RAW** develops with the 1616 px preview in the ARW unless `ARWDECK_BIONZ` points at a bionz-cli launcher (e.g. a Wine wrapper).
+- **Rendering**: GPU through Avalonia/Skia. `ARWDECK_RENDER=software` forces CPU rendering for broken GPU drivers or VMs.
+- **Thumbnails** are handed to the grid at about tile size (Avalonia scales bitmaps without mipmaps; large downscales alias).
+- Diagnostics: `ARWDECK_DATA_DIR` (isolated data), `ARWDECK_SNAPSHOT=file.png` (renders the main window to a file after 5 s).
 ## Build / run
 
 ```bash
 dotnet run --project src/ArwDeck.Desktop
 dotnet publish src/ArwDeck.Desktop -c Release -r linux-x64 --self-contained
 dotnet publish src/ArwDeck.Desktop -c Release -r osx-arm64 --self-contained
+bash installer/desktop/build.sh linux-x64 osx-arm64     # packages into installer/output
 ```
 
 `ARWDECK_DATA_DIR` works as in the Windows app (an isolated data folder for testing).
