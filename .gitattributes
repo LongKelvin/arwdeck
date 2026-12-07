@@ -1,3 +1,6 @@
 * text=auto
 *.cube text eol=lf
 
+# Linux launcher files: bash and desktop entries need LF line endings
+*.sh text eol=lf
+*.desktop text eol=lf
