@@ -66,6 +66,21 @@ public sealed class DialogService(IMessageBoxService box, ISettingsStore setting
         return opts;
     }
 
+    public async Task<string?> AskLookGroupAsync(IReadOnlyList<string> existing, string suggested, int fileCount)
+    {
+        var picker = new LookGroupPickerViewModel(existing, suggested);
+        var result = await box.ShowAsync(new FluentMessageBoxOptions
+        {
+            Owner = Owner,
+            Title = "Add to which group?",
+            Message = fileCount == 1 ? "Choose where to put this look." : $"Choose where to put these {fileCount} looks.",
+            Content = new Views.LookGroupPickerView { DataContext = picker },
+            ContentWidth = 420,
+            Buttons = MessageBoxButtons.OKCancel,
+        });
+        return result == MessageBoxResult.OK ? picker.Result : null;
+    }
+
     public string? PickFolder(string title, string? initialFolder = null)
     {
         var dlg = new Microsoft.Win32.OpenFolderDialog

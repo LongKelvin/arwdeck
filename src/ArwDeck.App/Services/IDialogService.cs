@@ -18,4 +18,6 @@ public interface IDialogService
     Task<ExportOptions?> AskExportOptionsAsync(string title, string message);
     string? PickFolder(string title, string? initialFolder = null);
     IReadOnlyList<string>? PickFiles(string filter, string title);
+    /// <summary>Asks which of the user's look groups new looks go to (a typed name creates one). Returns "" for My looks, null when cancelled.</summary>
+    Task<string?> AskLookGroupAsync(IReadOnlyList<string> existing, string suggested, int fileCount);
 }

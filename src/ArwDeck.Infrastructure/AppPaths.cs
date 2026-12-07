@@ -14,6 +14,8 @@ public static class AppPaths
     /// </summary>
     static string Resolve()
     {
+        // ARWDECK_DATA_DIR: keep everything somewhere else (tests, a portable copy)
+        if (Environment.GetEnvironmentVariable("ARWDECK_DATA_DIR") is { Length: > 0 } custom) { Directory.CreateDirectory(custom); return custom; }
         var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         var dir = Path.Combine(local, "ArwDeck");
         if (Directory.Exists(dir)) return dir;

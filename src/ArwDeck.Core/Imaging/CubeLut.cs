@@ -12,6 +12,8 @@ public sealed class CubeLut
     public string Path { get; }
     /// <summary>Brand / family the look belongs to ("Fujifilm", "Leica", "My looks"…), set by the library from its folder.</summary>
     public string Category { get; set; } = "Other";
+    /// <summary>Where the look comes from: a camera / film brand shipped with the app, the app's own default looks, or the user's own groups.</summary>
+    public LutKind Kind { get; set; } = LutKind.Brand;
     public int Size { get; }
     /// <summary>RGB triples, index = ((b * N + g) * N + r) * 3.</summary>
     public float[] Table { get; }
