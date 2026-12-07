@@ -1,9 +1,9 @@
 # Arw Deck
 
-<img src="brand/png/icon-256.png" width="96" alt="ARW DECK logo: a viewfinder framing a banded sunset">
+<img src="brand/png/icon-256.png" width="96" alt="Arw Deck logo: a viewfinder framing a banded sunset">
 
 A personal project: the Windows app I use with my own Sony a6400 to view, delete, edit and export what's on the card.
-It's free, not sponsored by anyone and not for sale. ARW DECK is an independent project, not affiliated with or endorsed by Sony.
+It's free, not sponsored by anyone and not for sale. Arw Deck is an independent project, not affiliated with or endorsed by Sony.
 
 ## Which cameras
 
@@ -46,7 +46,7 @@ Download from [Releases](https://github.com/LongKelvin/arwdeck/releases):
 
 The on-device AI model is not inside the installers (it would quadruple their size). Setup shows what it is and downloads it
 (168 MB from huggingface.co, one pinned version checked by SHA-256); untick "Download the on-device AI model" to skip it.
-ARW DECK works without it, and running setup again adds it later.
+Arw Deck works without it, and running setup again adds it later.
 
 ## Build
 

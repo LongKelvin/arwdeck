@@ -45,6 +45,7 @@ public sealed partial class MainViewModel : ObservableObject
     readonly ThumbnailService _thumbs;
     readonly PhotoAnalyzer _analyzer;
     readonly IPromptBank _prompts;
+    readonly IUpdateService _updates;
 
     List<MediaItemViewModel> _all = new();
     int _photoCount, _videoCount;
@@ -54,16 +55,17 @@ public sealed partial class MainViewModel : ObservableObject
 
     public MainViewModel(IDialogService dialogs, IToastService toasts, IWindowService windows, IShellService shell, IDriveMonitor drives,
                          ILutLibrary luts, ISettingsStore settings, ExportCoordinator export, FileCopier copier,
-                         ThumbnailService thumbs, PhotoAnalyzer analyzer, IPromptBank prompts)
+                         ThumbnailService thumbs, PhotoAnalyzer analyzer, IPromptBank prompts, IUpdateService updates)
     {
         _dialogs = dialogs; _toasts = toasts; _windows = windows; _shell = shell; _drives = drives;
         _luts = luts; _settings = settings; _export = export; _copier = copier; _thumbs = thumbs;
-        _analyzer = analyzer; _prompts = prompts;
+        _analyzer = analyzer; _prompts = prompts; _updates = updates;
         _tileSize = settings.Current.TileSize;
         Selection.Changed += OnSelectionChanged;
         drives.DrivesChanged += OnDrivesChanged;
         luts.Changed += () => System.Windows.Application.Current.Dispatcher.BeginInvoke(BuildQuickLooksAsync);
         _ = BuildQuickLooksAsync();
+        BuildRecentMenu();
     }
 
     // ------------------------------------------------------------ state
@@ -106,6 +108,9 @@ public sealed partial class MainViewModel : ObservableObject
 
     [ObservableProperty] IReadOnlyList<MenuEntryViewModel> _cardMenu = [];
     [ObservableProperty] IReadOnlyList<MenuEntryViewModel> _quickLooks = [];
+    /// <summary>File → Open recent and the card picker's Recent folders.</summary>
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasRecent))] IReadOnlyList<MenuEntryViewModel> _recentMenu = [];
+    public bool HasRecent => _settings.Current.RecentFolders.Count > 0;
 
     public bool HasCard => Card != null;
     /// <summary>The "connect your camera" panel: only when there is nothing open and nothing on its way.</summary>
@@ -173,9 +178,71 @@ public sealed partial class MainViewModel : ObservableObject
         }
         if (entries.Count == 0) entries.Add(new("No camera or card reader found", IsEnabled: false));
         entries.Add(MenuEntryViewModel.Separator);
-        entries.Add(new("Open a folder…", OpenFolderCommand));
+        entries.Add(new("Open a folder…", OpenFolderCommand, InputGesture: "Ctrl+O"));
+        if (HasRecent) entries.Add(new("Recent folders") { Children = RecentMenu });
+        entries.Add(MenuEntryViewModel.Separator);
+        entries.Add(new("Detect card or camera", DetectCardCommand));
         entries.Add(new("Refresh", RefreshCommand, InputGesture: "F5"));
         CardMenu = entries;
+    }
+
+    /// <summary>Rebuilds the recent-folder entries (most recent first, then "Clear recent folders").</summary>
+    void BuildRecentMenu()
+    {
+        var recent = _settings.Current.RecentFolders;
+        var entries = recent.Select((f, i) => new MenuEntryViewModel((i < 9 ? $"_{i + 1}  " : "") + f.Replace("_", "__"), OpenRecentCommand) { Parameter = f }).ToList();
+        if (entries.Count == 0) entries.Add(new("No recent folders", IsEnabled: false));
+        else
+        {
+            entries.Add(MenuEntryViewModel.Separator);
+            entries.Add(new("Clear recent folders", ClearRecentCommand));
+        }
+        RecentMenu = entries;
+    }
+
+    void RememberFolder(string folder)
+    {
+        _settings.Current.AddRecentFolder(folder);
+        _settings.Save();
+        BuildRecentMenu();
+    }
+
+    [RelayCommand]
+    async Task OpenRecent(string? folder)
+    {
+        if (folder == null) return;
+        if (!Directory.Exists(folder))
+        {
+            _settings.Current.RecentFolders.RemoveAll(f => string.Equals(f, folder, StringComparison.OrdinalIgnoreCase));
+            _settings.Save();
+            BuildRecentMenu();
+            await _dialogs.InfoAsync($"{folder}\n\nThis folder isn't there any more (a card that was removed, or a folder that was moved). " +
+                                     "It has been taken off the recent list.", "Open recent");
+            return;
+        }
+        FixedFolder = true;
+        await LoadCardAsync(folder);
+    }
+
+    [RelayCommand]
+    void ClearRecent()
+    {
+        _settings.Current.RecentFolders.Clear();
+        _settings.Save();
+        BuildRecentMenu();
+    }
+
+    /// <summary>Goes back to watching for cards: looks for a camera (Mass Storage) or card reader now and opens the first one.</summary>
+    [RelayCommand]
+    async Task DetectCard()
+    {
+        FixedFolder = false;
+        _drives.Refresh(force: true);
+        if (_drives.Drives.Count == 0)
+            await _dialogs.InfoAsync("No camera or card reader found.\n\n" +
+                                     "Camera: MENU → Setup → USB Connection → Mass Storage, then connect the USB cable.\n" +
+                                     "Card reader: insert the SD card.\n\n" +
+                                     "Arw Deck keeps watching and opens the card as soon as it appears.", "Detect card or camera");
     }
 
     [RelayCommand]
@@ -201,6 +268,52 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     [RelayCommand] void About() => _windows.ShowSettings(about: true);
+    [RelayCommand] void Preferences() => _windows.ShowSettings();
+
+    // ------------------------------------------------------------ help
+
+    public const string OnlineGuideUrl = "https://github.com/LongKelvin/arwdeck/blob/main/docs/Arw-Deck-User-Guide.pdf";
+
+    /// <summary>Opens the PDF user guide installed next to the app (the online copy when it is missing).</summary>
+    [RelayCommand]
+    void UserGuide()
+    {
+        try { _shell.OpenUrl(AppInfo.UserGuidePath ?? OnlineGuideUrl); }
+        catch (Exception ex) { _toasts.ShowError("Couldn't open the user guide: " + ex.Message, "User guide"); }
+    }
+
+    [RelayCommand] void ReleaseNotes() => _shell.OpenUrl(UpdateService.ReleasesUrl);
+    [RelayCommand] void ReportIssue() => _shell.OpenUrl($"https://github.com/{UpdateService.Repo}/issues");
+
+    /// <summary>Asks GitHub for the latest release (only when the user picks it) and offers the download page.</summary>
+    [RelayCommand]
+    async Task CheckForUpdates()
+    {
+        var current = AppInfo.VersionString.Replace("Version ", "");
+        ReleaseInfo latest;
+        try { latest = await _updates.GetLatestAsync(); }
+        catch (Exception)
+        {
+            if (await _dialogs.ConfirmAsync("Couldn't reach GitHub to check for updates (no internet connection?).\n\nOpen the releases page in your browser?",
+                                            "Check for updates"))
+                _shell.OpenUrl(UpdateService.ReleasesUrl);
+            return;
+        }
+        if (latest.IsNewer)
+        {
+            if (await _dialogs.ConfirmAsync($"{latest.Name} is available. You have {current}.\n\nOpen the download page?", "Update available"))
+                _shell.OpenUrl(latest.Url);
+        }
+        else await _dialogs.InfoAsync($"You have the latest version ({current}).", "Check for updates");
+    }
+
+    // ------------------------------------------------------------ view
+
+    const double MinTile = 120, MaxTile = 320, TileStep = 24, DefaultTile = 184;
+    [RelayCommand] void ZoomIn() => TileSize = Math.Min(MaxTile, TileSize + TileStep);
+    [RelayCommand] void ZoomOut() => TileSize = Math.Max(MinTile, TileSize - TileStep);
+    [RelayCommand] void ZoomReset() => TileSize = DefaultTile;
+    [RelayCommand] void ShowKind(KindFilter kind) => Kind = kind;
 
     /// <summary>
     /// Opens a card or folder without ever blocking the UI thread: touching the drive (volume probe, free space, directory
@@ -249,6 +362,7 @@ public sealed partial class MainViewModel : ObservableObject
             if (ct.IsCancellationRequested) return;
             Card = card;
             (CardText, CardUsageText, CardUsage) = info;
+            if (fixedFolder) RememberFolder(root);
             RefreshCommands();
             var what = card.IsCameraCard ? "card" : "folder";
             SelectionTitle = LoadingText = $"Reading {what}…";
@@ -388,7 +502,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         foreach (var c in new IRelayCommand[] { DeleteSelectedCommand, DeleteAllCommand, CopyCommand, EjectCommand, EditCommand, BatchCommand,
                                                 QuickExportCommand, OpenSelectedCommand, RevealCommand, CopyPathCommand, SelectDayCommand,
-                                                AutoEditPhotosCommand, FindDuplicatesCommand, FindTopicsCommand })
+                                                AutoEditPhotosCommand, FindDuplicatesCommand, FindTopicsCommand, EditWithCommand })
             c.NotifyCanExecuteChanged();
     }
 
@@ -443,6 +557,11 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanActOnPhotos))]
     void Batch() => _windows.ShowEditor(SelectedPhotos, Selection.Items.FirstOrDefault(), batch: true);
 
+    /// <summary>Edit menu: opens the editor on the selected photos with a tool started on the first one (crop, rotate, flip).</summary>
+    [RelayCommand(CanExecute = nameof(CanEditWith))]
+    void EditWith(EditorTool tool) => _windows.ShowEditor(SelectedPhotos, SelectedPhotos.FirstOrDefault(), batch: false, tool: tool);
+    bool CanEditWith(EditorTool _) => CanActOnPhotos();
+
     async Task BuildQuickLooksAsync()
     {
         var luts = await _luts.GetAsync();
@@ -479,7 +598,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         var embedder = _analyzer.Embedder;
         if (await Task.Run(() => embedder.IsAvailable)) return true;
-        await _dialogs.InfoAsync($"{feature} needs the on-device AI model, which isn't installed. Run ARW DECK setup again and keep " +
+        await _dialogs.InfoAsync($"{feature} needs the on-device AI model, which isn't installed. Run Arw Deck setup again and keep " +
                                  "\"Download the on-device AI model\" ticked (168 MB). Developers: tools\\fetch-models.ps1.", feature);
         return false;
     }

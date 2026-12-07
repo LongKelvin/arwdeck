@@ -10,7 +10,7 @@
         xmlns:vm="clr-namespace:ArwDeck.ViewModels"
         xmlns:vwp="clr-namespace:WpfToolkit.Controls;assembly=VirtualizingWrapPanel"
         mc:Ignorable="d" d:DataContext="{d:DesignInstance vm:MainViewModel}"
-        Title="ARW DECK" Height="860" Width="1400" MinWidth="960" MinHeight="560">
+        Title="Arw Deck" Height="860" Width="1400" MinWidth="960" MinHeight="560">
     <Window.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
@@ -79,13 +79,126 @@
     </Window.Resources>
     <Window.InputBindings>
         <KeyBinding Key="F5" Command="{Binding RefreshCommand}"/>
+        <KeyBinding Key="F1" Command="{Binding UserGuideCommand}"/>
+        <KeyBinding Key="O" Modifiers="Control" Command="{Binding OpenFolderCommand}"/>
+        <KeyBinding Key="OemComma" Modifiers="Control" Command="{Binding PreferencesCommand}"/>
+        <KeyBinding Key="OemPlus" Modifiers="Control" Command="{Binding ZoomInCommand}"/>
+        <KeyBinding Key="Add" Modifiers="Control" Command="{Binding ZoomInCommand}"/>
+        <KeyBinding Key="OemMinus" Modifiers="Control" Command="{Binding ZoomOutCommand}"/>
+        <KeyBinding Key="Subtract" Modifiers="Control" Command="{Binding ZoomOutCommand}"/>
+        <KeyBinding Key="D0" Modifiers="Control" Command="{Binding ZoomResetCommand}"/>
+        <KeyBinding Key="NumPad0" Modifiers="Control" Command="{Binding ZoomResetCommand}"/>
     </Window.InputBindings>
 
     <DockPanel>
         <!-- ================= Title bar ================= -->
-        <t:TitleBar x:Name="Bar" DockPanel.Dock="Top" Title="ARW DECK"/>
+        <t:TitleBar x:Name="Bar" DockPanel.Dock="Top" Title="Arw Deck"/>
         <!-- Title-bar slot content: declared here (named elements can't live inside the TitleBar's XAML scope) and moved in by code -->
         <StackPanel x:Name="TitleSlots" DockPanel.Dock="Top" Visibility="Collapsed">
+            <StackPanel x:Name="LeftSlot" Orientation="Horizontal">
+                <!-- Desktop menu bar: everything the toolbar and right-click menu do, plus recent folders, help and updates -->
+                <Menu x:Name="MenuBar" Background="Transparent" VerticalAlignment="Center" Margin="0,0,10,0"
+                      AutomationProperties.Name="Main menu">
+                    <Menu.ItemContainerStyle>
+                        <!-- Top-level items only: Fluent's top-level template clips its text in the 44 px title bar, so a compact one
+                             here. The dropdown items keep the Fluent style. -->
+                        <Style TargetType="MenuItem">
+                            <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="MenuItem">
+                                        <Border x:Name="bd" Background="Transparent" CornerRadius="5" Padding="10,5" Margin="1,0">
+                                            <Grid>
+                                                <ContentPresenter ContentSource="Header" RecognizesAccessKey="True" VerticalAlignment="Center"
+                                                                  TextElement.Foreground="{TemplateBinding Foreground}"/>
+                                                <Popup x:Name="PART_Popup" Placement="Bottom" VerticalOffset="6" HorizontalOffset="-10" AllowsTransparency="True"
+                                                       Focusable="False" PopupAnimation="Fade"
+                                                       IsOpen="{Binding IsSubmenuOpen, RelativeSource={RelativeSource TemplatedParent}}">
+                                                    <Border Background="{DynamicResource RaisedBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1"
+                                                            CornerRadius="8" Padding="4" Margin="0,0,8,8">
+                                                        <Border.Effect>
+                                                            <DropShadowEffect BlurRadius="14" ShadowDepth="3" Opacity="0.35"/>
+                                                        </Border.Effect>
+                                                        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                                            <ItemsPresenter Grid.IsSharedSizeScope="True" KeyboardNavigation.DirectionalNavigation="Cycle"
+                                                                            KeyboardNavigation.TabNavigation="Cycle"/>
+                                                        </ScrollViewer>
+                                                    </Border>
+                                                </Popup>
+                                            </Grid>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="bd" Property="Background" Value="{DynamicResource HoverBrush}"/></Trigger>
+                                            <Trigger Property="IsSubmenuOpen" Value="True"><Setter TargetName="bd" Property="Background" Value="{DynamicResource HoverBrush}"/></Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                    </Menu.ItemContainerStyle>
+                    <MenuItem Header="_File">
+                        <MenuItem Header="_Open folder…" InputGestureText="Ctrl+O" Command="{Binding OpenFolderCommand}"/>
+                        <MenuItem Header="Open _recent" ItemsSource="{Binding RecentMenu}" ItemContainerStyle="{StaticResource EntryItem}"/>
+                        <MenuItem Header="_Detect SD card or camera (USB)" Command="{Binding DetectCardCommand}"/>
+                        <MenuItem Header="Re_fresh" InputGestureText="F5" Command="{Binding RefreshCommand}"/>
+                        <Separator/>
+                        <MenuItem Header="_Copy selected to PC…" Command="{Binding CopyCommand}"/>
+                        <MenuItem Header="_Show in File Explorer" Command="{Binding RevealCommand}"/>
+                        <MenuItem Header="_Eject card" Command="{Binding EjectCommand}"/>
+                        <Separator/>
+                        <MenuItem Header="_Preferences…" InputGestureText="Ctrl+," Command="{Binding PreferencesCommand}"/>
+                        <Separator/>
+                        <MenuItem Header="_Quit" InputGestureText="Ctrl+Q" Click="Quit_Click"/>
+                    </MenuItem>
+                    <MenuItem Header="_Edit">
+                        <MenuItem Header="{Binding EditHeader}" InputGestureText="E" Command="{Binding EditCommand}"/>
+                        <MenuItem Header="{Binding BatchHeader}" InputGestureText="B" Command="{Binding BatchCommand}"/>
+                        <MenuItem Header="{Binding AutoHeader}" Command="{Binding AutoEditPhotosCommand}"/>
+                        <MenuItem Header="Apply _look and export" ItemsSource="{Binding QuickLooks}" ItemContainerStyle="{StaticResource EntryItem}"/>
+                        <Separator/>
+                        <MenuItem Header="_Crop…" Command="{Binding EditWithCommand}" CommandParameter="{x:Static vm:EditorTool.Crop}"/>
+                        <MenuItem Header="Rotate _left" Command="{Binding EditWithCommand}" CommandParameter="{x:Static vm:EditorTool.RotateLeft}"/>
+                        <MenuItem Header="Rotate _right" Command="{Binding EditWithCommand}" CommandParameter="{x:Static vm:EditorTool.RotateRight}"/>
+                        <MenuItem Header="Flip _horizontal" Command="{Binding EditWithCommand}" CommandParameter="{x:Static vm:EditorTool.FlipHorizontal}"/>
+                        <MenuItem Header="Flip _vertical" Command="{Binding EditWithCommand}" CommandParameter="{x:Static vm:EditorTool.FlipVertical}"/>
+                        <Separator/>
+                        <MenuItem Header="{Binding DuplicatesHeader}" Command="{Binding FindDuplicatesCommand}"/>
+                        <MenuItem Header="Find _topics" Command="{Binding FindTopicsCommand}"/>
+                        <Separator/>
+                        <MenuItem Header="Select _all" InputGestureText="Ctrl+A" Command="{Binding SelectAllCommand}"/>
+                        <MenuItem Header="Select _none" Command="{Binding SelectNoneCommand}"/>
+                        <MenuItem Header="Select all _photos" Command="{Binding SelectPhotosCommand}"/>
+                        <MenuItem Header="Select all v_ideos" Command="{Binding SelectVideosCommand}"/>
+                        <MenuItem Header="Select _same day" Command="{Binding SelectDayCommand}"/>
+                        <MenuItem Header="Copy file pat_h" Command="{Binding CopyPathCommand}"/>
+                        <Separator/>
+                        <MenuItem Header="{Binding DeleteHeader}" InputGestureText="Del" Command="{Binding DeleteSelectedCommand}" Foreground="{DynamicResource DangerBrush}"/>
+                        <MenuItem Header="Delete everything on the card…" Command="{Binding DeleteAllCommand}" Foreground="{DynamicResource DangerBrush}"/>
+                    </MenuItem>
+                    <MenuItem Header="_View">
+                        <MenuItem Header="_Zoom in" InputGestureText="Ctrl++" Command="{Binding ZoomInCommand}"/>
+                        <MenuItem Header="Zoom _out" InputGestureText="Ctrl+-" Command="{Binding ZoomOutCommand}"/>
+                        <MenuItem Header="_Actual size" InputGestureText="Ctrl+0" Command="{Binding ZoomResetCommand}"/>
+                        <Separator/>
+                        <MenuItem Header="_Everything" Command="{Binding ShowKindCommand}" CommandParameter="{x:Static vm:KindFilter.All}"
+                                  IsChecked="{Binding Kind, Mode=OneWay, Converter={StaticResource EnumEq}, ConverterParameter=All}"/>
+                        <MenuItem Header="_Photos only" Command="{Binding ShowKindCommand}" CommandParameter="{x:Static vm:KindFilter.Photos}"
+                                  IsChecked="{Binding Kind, Mode=OneWay, Converter={StaticResource EnumEq}, ConverterParameter=Photos}"/>
+                        <MenuItem Header="_Videos only" Command="{Binding ShowKindCommand}" CommandParameter="{x:Static vm:KindFilter.Videos}"
+                                  IsChecked="{Binding Kind, Mode=OneWay, Converter={StaticResource EnumEq}, ConverterParameter=Videos}"/>
+                        <Separator/>
+                        <MenuItem Header="Switch _light / dark" Click="Theme_Click"/>
+                    </MenuItem>
+                    <MenuItem Header="_Help">
+                        <MenuItem Header="_User guide (PDF)" InputGestureText="F1" Command="{Binding UserGuideCommand}"/>
+                        <MenuItem Header="_Release notes" Command="{Binding ReleaseNotesCommand}"/>
+                        <MenuItem Header="Report an _issue" Command="{Binding ReportIssueCommand}"/>
+                        <Separator/>
+                        <MenuItem Header="_Check for updates…" Command="{Binding CheckForUpdatesCommand}"/>
+                        <Separator/>
+                        <MenuItem Header="_About Arw Deck (version, author)" Command="{Binding AboutCommand}"/>
+                    </MenuItem>
+                </Menu>
                 <Button x:Name="CardChip" Click="CardChip_Click" Padding="10,0" MinHeight="28" Height="28" ToolTip="Choose card" IsEnabled="{Binding IsIdle}">
                     <StackPanel Orientation="Horizontal">
                         <Ellipse Width="8" Height="8" Margin="0,0,8,0" VerticalAlignment="Center">
@@ -105,6 +218,7 @@
                         <ContextMenu x:Name="CardMenu" ItemsSource="{Binding CardMenu}" ItemContainerStyle="{StaticResource EntryItem}"/>
                     </Button.ContextMenu>
                 </Button>
+            </StackPanel>
                 <Border x:Name="FilterHost" Style="{StaticResource SegmentHost}">
                     <StackPanel Orientation="Horizontal">
                         <RadioButton Content="All" GroupName="kind" Style="{StaticResource Segment}"
@@ -258,7 +372,7 @@
                                         <Separator/>
                                         <MenuItem Header="Delete everything on the card…" Command="{Binding DeleteAllCommand}"/>
                                         <Separator/>
-                                        <MenuItem Header="About ARW DECK" Command="{Binding AboutCommand}"/>
+                                        <MenuItem Header="About Arw Deck" Command="{Binding AboutCommand}"/>
                                     </ContextMenu>
                                 </Button.ContextMenu>
                             </Button>

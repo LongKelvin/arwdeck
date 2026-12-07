@@ -9,7 +9,8 @@ public interface IWindowService
     /// <summary>Modal preview. Returns the item the user asked to delete, if any.</summary>
     MediaItemViewModel? ShowPreview(IReadOnlyList<MediaItemViewModel> items, int index);
     /// <summary>Opens an independent editor window (batch = one shared look for all photos; auto = auto edit each photo on open).</summary>
-    void ShowEditor(IReadOnlyList<MediaItemViewModel> photos, MediaItemViewModel? start, bool batch, bool auto = false);
+    /// <param name="tool">Started on the first photo once it has loaded (Edit menu: Crop, Rotate, Flip).</param>
+    void ShowEditor(IReadOnlyList<MediaItemViewModel> photos, MediaItemViewModel? start, bool batch, bool auto = false, EditorTool tool = EditorTool.None);
     /// <summary>Modal duplicate review. Returns the shots the user marked for deletion, or null when closed without deleting.</summary>
     IReadOnlyList<MediaItemViewModel>? ShowCull(CullViewModel vm);
 }
@@ -41,9 +42,10 @@ public sealed class WindowService(IServiceProvider services) : IWindowService
         return vm.DeleteRequested;
     }
 
-    public void ShowEditor(IReadOnlyList<MediaItemViewModel> photos, MediaItemViewModel? start, bool batch, bool auto = false)
+    public void ShowEditor(IReadOnlyList<MediaItemViewModel> photos, MediaItemViewModel? start, bool batch, bool auto = false, EditorTool tool = EditorTool.None)
     {
         var vm = services.GetRequiredService<EditorViewModel>();
+        vm.StartTool = batch ? EditorTool.None : tool;
         vm.Load(photos, start, batch);
         var win = new EditorWindow(vm);
         win.Show();

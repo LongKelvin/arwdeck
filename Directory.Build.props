@@ -1,7 +1,12 @@
 <Project>
   <PropertyGroup>
-    <Version>1.1.1</Version>
-    <Product>ARW DECK</Product>
+    <Version>1.2.0</Version>
+    <!-- Fourth part: the build number. installer\build.ps1 passes the commit count (the git commit count), so every
+         release build has a higher number than the one before; local builds stay 0. -->
+    <BuildNumber Condition="'$(BuildNumber)' == ''">0</BuildNumber>
+    <AssemblyVersion>$(Version).$(BuildNumber)</AssemblyVersion>
+    <FileVersion>$(Version).$(BuildNumber)</FileVersion>
+    <Product>Arw Deck</Product>
     <Authors>Long Kelvin</Authors>
     <Copyright>Copyright 2026 Long Kelvin. Apache-2.0 with Commons Clause.</Copyright>
     <Nullable>enable</Nullable>

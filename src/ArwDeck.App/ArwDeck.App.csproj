@@ -8,7 +8,7 @@
     <RootNamespace>ArwDeck</RootNamespace>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <NoWarn>$(NoWarn);WPF0001</NoWarn>
-    <AssemblyTitle>ARW DECK</AssemblyTitle>
+    <AssemblyTitle>Arw Deck</AssemblyTitle>
 
     <!-- Startup / runtime performance (.NET 10) -->
     <PublishReadyToRun>true</PublishReadyToRun>          <!-- precompiled code: far less JIT at startup -->
@@ -31,6 +31,9 @@
   <ItemGroup>
     <!-- Built-in looks, one folder per brand (luts\<Brand>\*.cube) + their sources/licences, shipped next to the exe -->
     <None Include="luts\**\*.cube;luts\*.md" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <!-- The user guide (Help → User guide). Source: docs\Arw-Deck-User-Guide.docx, exported to PDF. -->
+    <None Include="..\..\docs\Arw-Deck-User-Guide.pdf" Link="docs\Arw-Deck-User-Guide.pdf" Condition="Exists('..\..\docs\Arw-Deck-User-Guide.pdf')"
+          CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <!-- The CLIP vision model, if downloaded (tools\fetch-models.ps1). Without it the app runs, just without the AI features. -->
     <None Include="..\..\models\clip-vit-b32\vision_model_fp16.onnx" Link="models\clip-vit-b32\vision_model_fp16.onnx"
           Condition="Exists('..\..\models\clip-vit-b32\vision_model_fp16.onnx')"

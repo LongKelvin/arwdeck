@@ -17,6 +17,20 @@ public sealed class AppSettings
     /// <summary>Last used export options, shared by the editor, batch looks and Quick export.</summary>
     public ExportOptions Export { get; set; } = new();
     public AiSettings Ai { get; set; } = new();
+    /// <summary>Folders opened with Open folder (or from the command line), most recent first.</summary>
+    public List<string> RecentFolders { get; set; } = [];
+
+    public const int MaxRecentFolders = 8;
+
+    /// <summary>Moves <paramref name="folder"/> to the top of <see cref="RecentFolders"/> (no duplicates, at most <see cref="MaxRecentFolders"/>).</summary>
+    public void AddRecentFolder(string folder)
+    {
+        var path = folder.TrimEnd('\\', '/');
+        if (path.Length == 2 && path[1] == ':') path += '\\'; // a drive root keeps its backslash
+        RecentFolders.RemoveAll(f => string.Equals(f.TrimEnd('\\', '/'), path.TrimEnd('\\', '/'), StringComparison.OrdinalIgnoreCase));
+        RecentFolders.Insert(0, path);
+        if (RecentFolders.Count > MaxRecentFolders) RecentFolders.RemoveRange(MaxRecentFolders, RecentFolders.Count - MaxRecentFolders);
+    }
 }
 
 /// <summary>On-device AI (culling, topics, auto edit).</summary>

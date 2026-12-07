@@ -172,7 +172,7 @@
                         <Image DockPanel.Dock="Left" Source="{StaticResource LogoMark}" Width="56" Height="56" Margin="0,0,16,0" VerticalAlignment="Top"
                                RenderOptions.BitmapScalingMode="HighQuality"/>
                         <StackPanel>
-                            <TextBlock Text="ARW DECK" FontSize="16" FontWeight="SemiBold"/>
+                            <TextBlock Text="Arw Deck" FontSize="16" FontWeight="SemiBold"/>
                             <TextBlock Text="{Binding VersionText}" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0" Typography.NumeralAlignment="Tabular"/>
                             <TextBlock Text="A personal project by Kelvin (Long Kelvin), made for and used with my own Sony a6400." TextWrapping="Wrap" Margin="0,10,0,12"/>
                             <StackPanel Orientation="Horizontal">
