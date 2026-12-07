@@ -7,6 +7,9 @@ $app = "$root\src\ArwDeck.App\ArwDeck.App.csproj"
 [xml]$proj = Get-Content "$root\Directory.Build.props"
 $version = ($proj.Project.PropertyGroup | Where-Object Version | Select-Object -First 1).Version
 
+# The AI model ships in the installer (verified download, skipped when already there).
+& "$root\tools\fetch-models.ps1"
+
 dotnet publish $app -c Release -r win-x64 --self-contained false `
     -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o "$root\dist"
 if ($LASTEXITCODE) { throw "publish failed" }

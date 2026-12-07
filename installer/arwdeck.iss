@@ -54,6 +54,9 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 Source: "{#SourceDir}\{#AppExe}"; DestDir: "{app}"; Flags: ignoreversion
 ; the built-in looks (one folder per brand); user-added .cube files live in %LOCALAPPDATA%\ArwDeck\luts and are kept on uninstall
 Source: "..\src\ArwDeck.App\luts\*"; DestDir: "{app}\luts"; Flags: ignoreversion recursesubdirs
+; on-device AI: CLIP prompt embeddings + the vision model (tools\fetch-models.ps1; build.ps1 fetches it)
+Source: "{#SourceDir}\Prompts\*"; DestDir: "{app}\Prompts"; Flags: ignoreversion
+Source: "..\models\clip-vit-b32\vision_model_fp16.onnx"; DestDir: "{app}\models\clip-vit-b32"; Flags: ignoreversion
 
 [Icons]
 Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#AppExe}"

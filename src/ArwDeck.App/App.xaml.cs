@@ -22,6 +22,7 @@ public partial class App : Application
                 o.UseSystemAccentColor = false;           // ThemeService sets the accent (Windows or preset)
             })
             .AddMediaServices()
+            .AddAiServices(new ClipModelOptions { GpuCrashMarker = AppPaths.Combine("gpu-init.marker") })
             .AddUiServices()
             .BuildServiceProvider();
 
