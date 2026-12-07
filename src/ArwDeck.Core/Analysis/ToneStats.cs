@@ -37,8 +37,8 @@ public sealed class ToneStats
     {
         var hist = new long[256];
         var maxHist = new long[256];
-        long count = 0, clipHi = 0, mid = 0;
-        double sum = 0, mr = 0, mg = 0, mb = 0;
+        long mid = 0;
+        double mr = 0, mg = 0, mb = 0;
         var lin = ColorEngine.SrgbToLinear;
         var px = img.Pixels;
         int step = Math.Max(1, (int)Math.Sqrt((double)img.Width * img.Height / 1_000_000));
@@ -52,12 +52,25 @@ public sealed class ToneStats
                 byte b = px[i], g = px[i + 1], r = px[i + 2];
                 int l = (54 * r + 183 * g + 19 * b + 128) >> 8; // Rec. 709 weights in 1/256ths (they sum to 256)
                 int max = Math.Max(r, Math.Max(g, b)), min = Math.Min(r, Math.Min(g, b));
-                hist[l]++; maxHist[max]++; count++; sum += l;
-                if (max >= 254) clipHi++;
+                hist[l]++; maxHist[max]++;
                 if (l is >= 51 and <= 204 && (max - min) * 10 <= max * 4) { mid++; mr += lin[r]; mg += lin[g]; mb += lin[b]; }
             }
         }
 
+        return FromParts(hist, maxHist, mid == 0 ? 0 : mr / mid, mid == 0 ? 0 : mg / mid, mid == 0 ? 0 : mb / mid, mid);
+    }
+
+    /// <summary>Count of pixels that went into the midtone cast estimate (stored with the histograms so stats can be rebuilt).</summary>
+    public long MidCount { get; init; }
+
+    /// <summary>
+    /// Rebuilds every statistic from the two histograms and the midtone cast: all the cache has to store (about 4 KB per photo).
+    /// </summary>
+    public static ToneStats FromParts(long[] hist, long[] maxHist, double midR, double midG, double midB, long midCount)
+    {
+        if (hist.Length != 256 || maxHist.Length != 256) throw new ArgumentException("Histograms need 256 bins.");
+        long count = 0; double sum = 0;
+        for (int i = 0; i < 256; i++) { count += hist[i]; sum += (double)i * hist[i]; }
         return new ToneStats
         {
             Histogram = hist,
@@ -69,12 +82,11 @@ public sealed class ToneStats
             P50 = Percentile(hist, count, 0.50),
             P95 = Percentile(hist, count, 0.95),
             P99 = Percentile(hist, count, 0.99),
-            ClippedHighlights = count == 0 ? 0 : (double)clipHi / count,
+            ClippedHighlights = count == 0 ? 0 : (double)(maxHist[254] + maxHist[255]) / count,
             ClippedShadows = count == 0 ? 0 : (double)(hist[0] + hist[1] + hist[2]) / count,
-            MidR = mid == 0 ? 0 : mr / mid,
-            MidG = mid == 0 ? 0 : mg / mid,
-            MidB = mid == 0 ? 0 : mb / mid,
-            MidFraction = count == 0 ? 0 : (double)mid / count,
+            MidR = midR, MidG = midG, MidB = midB,
+            MidCount = midCount,
+            MidFraction = count == 0 ? 0 : (double)midCount / count,
         };
     }
 

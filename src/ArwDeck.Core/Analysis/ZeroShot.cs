@@ -34,6 +34,13 @@ public static class ZeroShot
     }
 
     /// <summary>
+    /// Topics for a photo (several can apply: "Winter" and "Mountains"): the labels whose softmax share is at least
+    /// <paramref name="minProbability"/>, best first, at most <paramref name="max"/>. A photo that fits nothing well gets none.
+    /// </summary>
+    public static IReadOnlyList<string> Tags(ReadOnlySpan<float> image, IReadOnlyList<PromptSet> topics, float minProbability = 0.2f, int max = 3) =>
+        Classify(image, topics).Where(s => s.Probability >= minProbability).Take(max).Select(s => s.Label).ToList();
+
+    /// <summary>
     /// Image-vs-prompt score for one attribute measured against its opposite (e.g. "a sharp, well-composed photo" vs
     /// "a blurry, badly exposed photo"): the probability of the positive side, 0..1. Comparing against a contrast prompt
     /// cancels most of what the picture's content does to the raw similarity.
