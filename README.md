@@ -50,7 +50,10 @@ Download from [Releases](https://github.com/LongKelvin/arwdeck/releases):
 * `arwdeck-setup-<version>-standalone.exe`: everything included, nothing else to install.
 * `arwdeck-setup-<version>.exe`: smaller, needs the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) (x64).
 
-**Linux** and **macOS** have no release package yet: build one with `installerbuild.ps1 -Linux` / `-Mac`, see [docs/linux-setup.md](docs/linux-setup.md).
+* **Linux** (x64): `arwdeck-<version>-linux-x64.tar.gz`. Unpack it and run `./arwdeck/install.sh` (no root needed).
+* **macOS** (Apple Silicon, **experimental**): `ArwDeck-<version>-osx-arm64.zip`, an unsigned app: right-click → Open the first time.
+
+On Linux and macOS the on-device AI model is downloaded on first use (`download-ai-model.sh`). To build from source, see [docs/linux-setup.md](docs/linux-setup.md).
 
 ## Build
 

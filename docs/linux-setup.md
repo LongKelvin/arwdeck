@@ -1,6 +1,7 @@
 # Arw Deck on Linux: build from source
 
-There is no native Linux release yet. Until there is one, build the Avalonia client (`src/ArwDeck.Desktop`) yourself.
+Most people just need the `arwdeck-<version>-linux-x64.tar.gz` from [Releases](https://github.com/LongKelvin/arwdeck/releases)
+(unpack, run `./arwdeck/install.sh`). This page is for building the Avalonia client (`src/ArwDeck.Desktop`) yourself.
 It is a second client next to the Windows (WPF) app and shares `ArwDeck.Core` with it. Tested on Ubuntu 24.04 (WSL2 with WSLg).
 
 ## Requirements

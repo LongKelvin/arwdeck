@@ -11,7 +11,7 @@ from docx.shared import Inches, Pt, RGBColor
 from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-VERSION = "1.2"
+VERSION = "1.3.0"
 ACCENT = RGBColor(0xB5, 0x6A, 0x1F)
 
 # ----------------------------------------------------------------------------- content
@@ -70,7 +70,7 @@ steps(
 h1("3. Install")
 h2("3.1 What you need")
 bullets(
-    "Windows 10 (version 1809 or later) or Windows 11, 64-bit.",
+    "Windows 10 (version 1809 or later) or Windows 11, 64-bit; or Linux x64; or macOS on Apple Silicon (experimental).",
     "A Sony Alpha camera card for browsing and safe delete (see section 4). Editing works with any JPG or HEIF photo from any folder.",
     "Extra 168 MB of disk space if you add the optional on-device AI model.")
 h2("3.2 Step by step")
@@ -81,8 +81,14 @@ steps(
     "Run the installer and follow the pages. Keep “Download the on-device AI model” ticked if you want Topics, "
     "Find duplicates and Auto edit (168 MB, checked after download). You can add it later by running setup again.",
     "Start Arw Deck from the Start menu or the desktop shortcut.")
-note("Linux and macOS: Arw Deck also has a native build for both, with no release package yet. See docs/linux-setup.md in the repository.")
-h2("3.3 Updating and uninstalling")
+h2("3.3 Linux and macOS")
+bullets(
+    "Linux (x64) is supported. Download arwdeck-<version>-linux-x64.tar.gz, unpack it and run ./arwdeck/install.sh. "
+    "Arw Deck appears in your applications menu. Run ./install.sh --remove to uninstall.",
+    "macOS (Apple Silicon) is experimental. Download ArwDeck-<version>-osx-arm64.zip, unzip it, and right-click Arw Deck.app → Open the first time, because the app is not signed.",
+    "The on-device AI model is downloaded the first time you ask for it (or run download-ai-model.sh from the package).")
+note("Differences from Windows: on Linux and macOS, RAW files use the preview embedded in the ARW (full RAW development needs the Windows-only bionz-cli), video clips open in your system player, and Delete removes files outright instead of using the Trash. If your card is not found, open it with File → Open folder (Ctrl+O). See docs/linux-setup.md for building from source.")
+h2("3.4 Updating and uninstalling")
 bullets(
     "To update, run the newer installer over the old one. Your settings, saved edits and own looks are kept.",
     "Help → Check for updates asks GitHub for the latest release. It only does this when you choose it; the app never checks by itself.",
