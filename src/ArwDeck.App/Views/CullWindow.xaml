@@ -1,0 +1,112 @@
+<t:ChromeWindow x:Class="ArwDeck.Views.CullWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:t="clr-namespace:ArwDeck.Theming"
+        xmlns:local="clr-namespace:ArwDeck.Controls"
+        xmlns:conv="clr-namespace:ArwDeck.Converters"
+        xmlns:vm="clr-namespace:ArwDeck.ViewModels"
+        mc:Ignorable="d" d:DataContext="{d:DesignInstance vm:CullViewModel}"
+        Title="Find duplicates" Width="1180" Height="820" MinWidth="760" MinHeight="480" WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False">
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/ArwDeck;component/Themes/Theme.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+            <conv:BoolToVisibilityConverter x:Key="BoolToVis"/>
+        </ResourceDictionary>
+    </Window.Resources>
+
+    <DockPanel>
+        <t:TitleBar DockPanel.Dock="Top" Title="Find duplicates" Subtitle="{Binding MarkedText}"/>
+
+        <!-- Footer -->
+        <Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0" Padding="20,12">
+            <DockPanel>
+                <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+                    <Button Content="Close" Style="{StaticResource Ghost}" Click="Close_Click" Margin="0,0,8,0" MinWidth="90"/>
+                    <Button Style="{StaticResource ToolDanger}" Tag="&#xE74D;" Content="Delete marked…" Command="{Binding DeleteMarkedCommand}"
+                            ToolTip="Asks once more before deleting"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Content="Mark suggestions" Style="{StaticResource Ghost}" Command="{Binding MarkAllSuggestedCommand}" Margin="0,0,6,0"/>
+                    <Button Content="Clear marks" Style="{StaticResource Ghost}" Command="{Binding ClearMarksCommand}" Margin="0,0,16,0"/>
+                    <TextBlock Text="{Binding MarkedText}" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"/>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <TextBlock DockPanel.Dock="Top" Text="{Binding Summary}" TextWrapping="Wrap" Margin="24,14,24,4" Foreground="{DynamicResource MutedBrush}" LineHeight="20"/>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="20,4,20,16">
+            <ItemsControl ItemsSource="{Binding Groups}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="vm:CullGroupViewModel">
+                        <StackPanel Margin="0,14,0,0">
+                            <DockPanel Margin="4,0,4,8">
+                                <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+                                    <Button Content="Suggested" Style="{StaticResource Ghost}" MinHeight="26" FontSize="12" Command="{Binding SuggestedCommand}"
+                                            ToolTip="Keep the best, mark the rest"/>
+                                    <Button Content="Keep all" Style="{StaticResource Ghost}" MinHeight="26" FontSize="12" Command="{Binding KeepAllCommand}" Margin="4,0,0,0"/>
+                                </StackPanel>
+                                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                            </DockPanel>
+                            <ItemsControl ItemsSource="{Binding Shots}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate DataType="vm:CullShotViewModel">
+                                        <Button Command="{Binding ToggleCommand}" Margin="4" Padding="0" Cursor="Hand" Focusable="True"
+                                                AutomationProperties.Name="{Binding Vm.Name}" ToolTip="{Binding Details}">
+                                            <Button.Template>
+                                                <ControlTemplate TargetType="Button">
+                                                    <Border x:Name="card" Width="214" CornerRadius="9" Padding="6" BorderThickness="2"
+                                                            Background="{DynamicResource RaisedBrush}" BorderBrush="Transparent">
+                                                        <StackPanel>
+                                                            <Grid Height="140">
+                                                                <Border Background="{DynamicResource ThumbBrush}" CornerRadius="5"/>
+                                                                <local:RoundedImage x:Name="img" Source="{Binding Vm.Thumbnail}" Stretch="Uniform" Radius="5"
+                                                                                    HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                                <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="6" CornerRadius="3" Padding="6,1"
+                                                                        Background="{DynamicResource AccentBrush}" Visibility="{Binding IsBest, Converter={StaticResource BoolToVis}}">
+                                                                    <TextBlock Text="BEST" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource OnAccentBrush}"/>
+                                                                </Border>
+                                                                <Border x:Name="del" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="6" CornerRadius="3" Padding="6,1"
+                                                                        Background="{DynamicResource DangerBrush}" Visibility="Collapsed">
+                                                                    <TextBlock Text="DELETE" FontSize="10" FontWeight="Bold" Foreground="White"/>
+                                                                </Border>
+                                                            </Grid>
+                                                            <DockPanel Margin="2,6,2,0">
+                                                                <TextBlock DockPanel.Dock="Right" Text="{Binding ScoreText}" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular"
+                                                                           ToolTip="Score out of 100"/>
+                                                                <TextBlock Text="{Binding Vm.Name}" FontWeight="Medium"/>
+                                                            </DockPanel>
+                                                            <TextBlock Text="{Binding Details}" FontSize="11" Margin="2,2,2,0" Foreground="{DynamicResource MutedBrush}"
+                                                                       TextTrimming="CharacterEllipsis"/>
+                                                        </StackPanel>
+                                                    </Border>
+                                                    <ControlTemplate.Triggers>
+                                                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="card" Property="BorderBrush" Value="{DynamicResource LineBrush}"/></Trigger>
+                                                        <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="card" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/></Trigger>
+                                                        <DataTrigger Binding="{Binding IsMarked}" Value="True">
+                                                            <Setter TargetName="card" Property="BorderBrush" Value="{DynamicResource DangerBrush}"/>
+                                                            <Setter TargetName="img" Property="Opacity" Value="0.45"/>
+                                                            <Setter TargetName="del" Property="Visibility" Value="Visible"/>
+                                                        </DataTrigger>
+                                                    </ControlTemplate.Triggers>
+                                                </ControlTemplate>
+                                            </Button.Template>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+    </DockPanel>
+</t:ChromeWindow>

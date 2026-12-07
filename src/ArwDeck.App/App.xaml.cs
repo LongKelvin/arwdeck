@@ -12,6 +12,9 @@ public partial class App : Application
 {
     ServiceProvider? _services;
 
+    /// <summary>Set while the GPU model starts; left behind only if the driver crashed the app (see ClipModelOptions).</summary>
+    public static string GpuCrashMarker { get; } = AppPaths.Combine("gpu-init.marker");
+
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
@@ -22,7 +25,11 @@ public partial class App : Application
                 o.UseSystemAccentColor = false;           // ThemeService sets the accent (Windows or preset)
             })
             .AddMediaServices()
-            .AddAiServices(new ClipModelOptions { GpuCrashMarker = AppPaths.Combine("gpu-init.marker") })
+            .AddAiServices(sp => new ClipModelOptions
+            {
+                PreferGpu = sp.GetRequiredService<ISettingsStore>().Current.Ai.UseGpu,
+                GpuCrashMarker = GpuCrashMarker,
+            })
             .AddUiServices()
             .BuildServiceProvider();
 
