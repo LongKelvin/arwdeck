@@ -3,15 +3,28 @@
   #define AppVersion "1.0.0"
 #endif
 ; /DStandalone=1 builds the self-contained variant (bundles .NET, no runtime needed) from ..\dist-standalone
-#ifdef Standalone
-  #define SourceDir "..\dist-standalone"
-  #define Suffix "-standalone"
+; /DDesktop=1 builds the Avalonia client (src\ArwDeck.Desktop, self-contained) from ..\dist-desktop-win. It has its own
+; AppId, name and folder, so it installs next to the WPF app instead of replacing it.
+#ifdef Desktop
+  #define SourceDir "..\dist-desktop-win"
+  #define Suffix "-avalonia"
+  #define AppName "Arw Deck (Avalonia)"
+  #define AppExe "arwdeck.exe"
+  #define AppGuid "{{7B4E0C52-9D3A-4F61-A8E5-3C1D6F2B9A07}"
+  #define LutSource SourceDir + "\luts\*"
 #else
-  #define SourceDir "..\dist"
-  #define Suffix ""
+  #define AppName "Arw Deck"
+  #define AppExe "ArwDeck.exe"
+  #define AppGuid "{{2C18EBD6-53A5-4044-A77F-B8DBB708137B}"
+  #define LutSource "..\src\ArwDeck.App\luts\*"
+  #ifdef Standalone
+    #define SourceDir "..\dist-standalone"
+    #define Suffix "-standalone"
+  #else
+    #define SourceDir "..\dist"
+    #define Suffix ""
+  #endif
 #endif
-#define AppName "Arw Deck"
-#define AppExe "ArwDeck.exe"
 ; The AI model is downloaded by setup on the user's PC (not bundled: keeps the installer small). build.ps1 passes
 ; these from tools\models.json, the single source of the pinned URL and hash.
 #ifndef ModelUrl
@@ -19,7 +32,7 @@
 #endif
 
 [Setup]
-AppId={{2C18EBD6-53A5-4044-A77F-B8DBB708137B}
+AppId={#AppGuid}
 AppName={#AppName}
 AppVersion={#AppVersion}
 AppVerName={#AppName} {#AppVersion}
@@ -58,9 +71,14 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 Name: "aimodel"; Description: "Download the on-device AI model ({#ModelMB} MB, details on the next page)"; GroupDescription: "On-device AI:"
 
 [Files]
+#ifdef Desktop
+; multi-file publish (Avalonia + native Skia/ONNX libraries); luts, Prompts and models are handled below
+Source: "{#SourceDir}\*"; DestDir: "{app}"; Excludes: "luts\*,Prompts\*,models\*"; Flags: ignoreversion recursesubdirs
+#else
 Source: "{#SourceDir}\{#AppExe}"; DestDir: "{app}"; Flags: ignoreversion
+#endif
 ; the built-in looks (one folder per brand); user-added .cube files live in %LOCALAPPDATA%\ArwDeck\luts and are kept on uninstall
-Source: "..\src\ArwDeck.App\luts\*"; DestDir: "{app}\luts"; Flags: ignoreversion recursesubdirs
+Source: "{#LutSource}"; DestDir: "{app}\luts"; Flags: ignoreversion recursesubdirs
 ; on-device AI: CLIP prompt embeddings (small, always) and the model, downloaded during setup into {tmp} (see [Code])
 Source: "{#SourceDir}\Prompts\*"; DestDir: "{app}\Prompts"; Flags: ignoreversion
 Source: "{tmp}\{#ModelFile}"; DestDir: "{app}\models\{#ModelFolder}"; Flags: external ignoreversion; Check: ModelDownloaded
@@ -183,7 +201,7 @@ var
   ErrorCode: Integer;
 begin
   Result := True;
-#ifdef Standalone
+#if defined(Standalone) || defined(Desktop)
   exit; // .NET is bundled
 #endif
   if not HasDesktopRuntime10 then

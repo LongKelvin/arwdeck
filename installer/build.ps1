@@ -1,6 +1,7 @@
 # Builds Arw Deck installers into installer\output, one or more operating systems at a time. Examples:
 #   .\installer\build.ps1                       Windows (default): setup .exe, small + standalone
 #   .\installer\build.ps1 -Windows              same, explicit
+#   .\installer\build.ps1 -WindowsAvalonia      Windows setup .exe of the Avalonia client (installs next to the WPF app)
 #   .\installer\build.ps1 -Linux                Linux tar.gz (x64; -LinuxArch to change)
 #   .\installer\build.ps1 -Mac                  macOS .app zip (needs a Mac host)
 #   .\installer\build.ps1 -All                  every OS this machine can build
@@ -22,6 +23,7 @@
 [CmdletBinding()]
 param(
     [switch]$Windows,
+    [switch]$WindowsAvalonia,
     [switch]$Linux,
     [switch]$Mac,
     [switch]$All,
@@ -32,9 +34,9 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 $onWindows = $env:OS -eq 'Windows_NT'
 
-if (-not ($Windows -or $Linux -or $Mac -or $All)) { $Windows = $true }   # no flag: what this script always did
-if ($All) { $Windows = $onWindows; $Linux = $true; $Mac = $true }
-if ($Windows -and -not $onWindows) { throw "the Windows installer needs a Windows host (Inno Setup)" }
+if (-not ($Windows -or $WindowsAvalonia -or $Linux -or $Mac -or $All)) { $Windows = $true }   # no flag: what this script always did
+if ($All) { $Windows = $onWindows; $WindowsAvalonia = $onWindows; $Linux = $true; $Mac = $true }
+if (($Windows -or $WindowsAvalonia) -and -not $onWindows) { throw "the Windows installer needs a Windows host (Inno Setup)" }
 if ($Mac -and $onWindows) {
     if ($All) { Write-Warning "skipping macOS: build it on a Mac or in CI (installer/desktop/build.sh mac)"; $Mac = $false }
     else { throw "the macOS bundle needs a Mac host (installer/desktop/build.sh mac); on Windows it would lack the icon and executable bit" }
@@ -48,12 +50,17 @@ if ($LASTEXITCODE -or $build -notmatch '^\d+$') { throw "couldn't count commits 
 $fullVersion = "$version.$build"
 Write-Host "Arw Deck $fullVersion"
 
-function Build-Windows {
-    $app = "$root\src\ArwDeck.App\ArwDeck.App.csproj"
+function Get-Iscc {
+    $iscc = @("${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\Inno Setup 6\ISCC.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
+    if (-not $iscc) { throw "Inno Setup 6 not found (https://jrsoftware.org/isdl.php)" }
+    return $iscc
+}
+
+function Get-ModelDefines {
     $m = Get-Content "$root\tools\models.json" -Raw | ConvertFrom-Json
     if (@($m.ship).Count -ne 1) { throw "setup downloads exactly one model file; tools\models.json lists $(@($m.ship).Count)" }
     $model = @($m.ship)[0]
-    $modelDefines = @(
+    return @(
         "/DModelUrl=https://huggingface.co/$($m.repo)/resolve/$($m.revision)/$($model.path)"
         "/DModelSha256=$($model.sha256)"
         "/DModelFile=$(Split-Path $model.path -Leaf)"
@@ -61,10 +68,13 @@ function Build-Windows {
         "/DModelRepo=$($m.repo)"
         "/DModelMB=$([math]::Round($model.bytes / 1MB))"
     )
-    $iscc = @("${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\Inno Setup 6\ISCC.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
-    if (-not $iscc) { throw "Inno Setup 6 not found (https://jrsoftware.org/isdl.php)" }
+}
 
-    Write-Host "== Windows x64"
+function Build-Windows {
+    $app = "$root\src\ArwDeck.App\ArwDeck.App.csproj"
+    $modelDefines = Get-ModelDefines
+    $iscc = Get-Iscc
+    Write-Host "== Windows x64 (WPF)"
     dotnet publish $app -c Release -r win-x64 --self-contained false -p:BuildNumber=$build `
         -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o "$root\dist"
     if ($LASTEXITCODE) { throw "publish failed" }
@@ -76,6 +86,20 @@ function Build-Windows {
     if ($LASTEXITCODE) { throw "ISCC failed" }
     & $iscc "/DAppVersion=$fullVersion" "/DStandalone=1" @modelDefines "$PSScriptRoot\arwdeck.iss"
     if ($LASTEXITCODE) { throw "ISCC (standalone) failed" }
+}
+
+function Build-WindowsAvalonia {
+    $app = "$root\src\ArwDeck.Desktop\ArwDeck.Desktop.csproj"
+    $modelDefines = Get-ModelDefines
+    $iscc = Get-Iscc
+    Write-Host "== Windows x64 (Avalonia)"
+    if (Test-Path "$root\dist-desktop-win") { Remove-Item "$root\dist-desktop-win" -Recurse -Force }
+    # Self-contained, multi-file. No AI model (setup downloads it), no PDBs (libSkiaSharp.pdb alone is 80 MB).
+    dotnet publish $app -c Release -r win-x64 --self-contained true -p:BuildNumber=$build `
+        -p:IncludeAiModel=false -p:DebugType=none -p:DebugSymbols=false -o "$root\dist-desktop-win" -nologo -v q
+    if ($LASTEXITCODE) { throw "Avalonia publish failed" }
+    & $iscc "/DAppVersion=$fullVersion" "/DDesktop=1" @modelDefines "$PSScriptRoot\arwdeck.iss"
+    if ($LASTEXITCODE) { throw "ISCC (Avalonia) failed" }
 }
 
 function Find-Bash {
@@ -99,6 +123,7 @@ function Build-Desktop([string[]]$rids) {
 }
 
 if ($Windows) { Build-Windows }
+if ($WindowsAvalonia) { Build-WindowsAvalonia }
 $rids = @()
 if ($Linux) { $rids += $LinuxArch | ForEach-Object { "linux-$_" } }
 if ($Mac) { $rids += $MacArch | ForEach-Object { "osx-$_" } }
