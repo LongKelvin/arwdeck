@@ -104,8 +104,8 @@ public sealed class ThumbnailService
     }
 
     /// <summary>
-    /// The tile bitmap: at most 360Ã—240, i.e. portraits shrunk to the tile height. Avalonia scales bitmaps without mipmaps, so a
-    /// portrait drawn 3Ã— smaller would alias fine highlights into sparkles; this keeps the on-screen scale near 2Ã— or less.
+    /// The tile bitmap: at most 360×240, i.e. portraits shrunk to the tile height. Avalonia scales bitmaps without mipmaps, so a
+    /// portrait drawn 3× smaller would alias fine highlights into sparkles; this keeps the on-screen scale near 2× or less.
     /// </summary>
     static Bitmap ForTile(PixelImage img) => SkiaBitmaps.FitWithin(img, ThumbnailCache.SharpWidth, ThumbnailCache.SharpWidth * 2 / 3).ToBitmap();
 

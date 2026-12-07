@@ -50,16 +50,16 @@
             <Grid ColumnDefinitions="Auto,Auto,*,Auto">
                 <Menu Name="MenuBar" VerticalAlignment="Center" Margin="0,0,10,0">
                     <MenuItem Header="_File">
-                        <MenuItem Header="_Open folderâ€¦" InputGesture="Ctrl+O" Command="{Binding OpenFolderCommand}"/>
+                        <MenuItem Header="_Open folder…" InputGesture="Ctrl+O" Command="{Binding OpenFolderCommand}"/>
                         <MenuItem Name="RecentMenuItem" Header="Open _recent"/>
                         <MenuItem Header="_Detect SD card or camera (USB)" Command="{Binding DetectCardCommand}"/>
                         <MenuItem Header="Re_fresh" InputGesture="F5" Command="{Binding RefreshCommand}"/>
                         <Separator/>
-                        <MenuItem Header="_Copy selected to computerâ€¦" Command="{Binding CopyCommand}"/>
+                        <MenuItem Header="_Copy selected to computer…" Command="{Binding CopyCommand}"/>
                         <MenuItem Header="_Show in file manager" Command="{Binding RevealCommand}"/>
                         <MenuItem Header="_Eject card" Command="{Binding EjectCommand}"/>
                         <Separator/>
-                        <MenuItem Header="_Preferencesâ€¦" InputGesture="Ctrl+OemComma" Command="{Binding PreferencesCommand}"/>
+                        <MenuItem Header="_Preferences…" InputGesture="Ctrl+OemComma" Command="{Binding PreferencesCommand}"/>
                         <Separator/>
                         <MenuItem Header="_Quit" InputGesture="Ctrl+Q" Click="Quit_Click"/>
                     </MenuItem>
@@ -69,7 +69,7 @@
                         <MenuItem Header="{Binding AutoHeader}" Command="{Binding AutoEditPhotosCommand}"/>
                         <MenuItem Name="QuickLooksMenuItem" Header="Apply _look and export"/>
                         <Separator/>
-                        <MenuItem Header="_Cropâ€¦" Command="{Binding EditWithCommand}" CommandParameter="{x:Static vm:EditorTool.Crop}"/>
+                        <MenuItem Header="_Crop…" Command="{Binding EditWithCommand}" CommandParameter="{x:Static vm:EditorTool.Crop}"/>
                         <MenuItem Header="Rotate _left" Command="{Binding EditWithCommand}" CommandParameter="{x:Static vm:EditorTool.RotateLeft}"/>
                         <MenuItem Header="Rotate _right" Command="{Binding EditWithCommand}" CommandParameter="{x:Static vm:EditorTool.RotateRight}"/>
                         <MenuItem Header="Flip _horizontal" Command="{Binding EditWithCommand}" CommandParameter="{x:Static vm:EditorTool.FlipHorizontal}"/>
@@ -86,7 +86,7 @@
                         <MenuItem Header="Copy file pat_h" Command="{Binding CopyPathCommand}"/>
                         <Separator/>
                         <MenuItem Classes="danger" Header="{Binding DeleteHeader}" InputGesture="Delete" Command="{Binding DeleteSelectedCommand}"/>
-                        <MenuItem Classes="danger" Header="Delete everything on the cardâ€¦" Command="{Binding DeleteAllCommand}"/>
+                        <MenuItem Classes="danger" Header="Delete everything on the card…" Command="{Binding DeleteAllCommand}"/>
                     </MenuItem>
                     <MenuItem Header="_View">
                         <MenuItem Header="_Zoom in" InputGesture="Ctrl+OemPlus" Command="{Binding ZoomInCommand}"/>
@@ -104,7 +104,7 @@
                         <MenuItem Header="_Release notes" Command="{Binding ReleaseNotesCommand}"/>
                         <MenuItem Header="Report an _issue" Command="{Binding ReportIssueCommand}"/>
                         <Separator/>
-                        <MenuItem Header="_Check for updatesâ€¦" Command="{Binding CheckForUpdatesCommand}"/>
+                        <MenuItem Header="_Check for updates…" Command="{Binding CheckForUpdatesCommand}"/>
                         <Separator/>
                         <MenuItem Header="_About Arw Deck (version, author)" Command="{Binding AboutCommand}"/>
                     </MenuItem>
@@ -234,9 +234,9 @@
                                         <MenuItem Header="Select none" Command="{Binding SelectNoneCommand}"/>
                                         <MenuItem Header="Refresh" InputGesture="F5" Command="{Binding RefreshCommand}"/>
                                         <Separator/>
-                                        <MenuItem Header="Delete everything on the cardâ€¦" Command="{Binding DeleteAllCommand}"/>
+                                        <MenuItem Header="Delete everything on the card…" Command="{Binding DeleteAllCommand}"/>
                                         <Separator/>
-                                        <MenuItem Header="Preferencesâ€¦" Command="{Binding PreferencesCommand}"/>
+                                        <MenuItem Header="Preferences…" Command="{Binding PreferencesCommand}"/>
                                         <MenuItem Header="About Arw Deck" Command="{Binding AboutCommand}"/>
                                     </MenuFlyout>
                                 </c:ToolButton.Flyout>
@@ -276,7 +276,7 @@
                         <Image Source="/Assets/icon-256.png" Width="72" Height="72" Margin="0,0,0,18"/>
                         <TextBlock Text="Connect your camera" FontSize="22" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,0,0,12"/>
                         <TextBlock TextWrapping="Wrap" Classes="muted" LineHeight="22" TextAlignment="Center"
-                                   Text="On the a6400: MENU â†’ Setup â†’ USB Connection â†’ Mass Storage, then plug in the USB cable. The card appears here by itself once it is mounted. An SD card reader works too. Or open any folder with Ctrl+O."/>
+                                   Text="On the a6400: MENU → Setup → USB Connection → Mass Storage, then plug in the USB cable. The card appears here by itself once it is mounted. An SD card reader works too. Or open any folder with Ctrl+O."/>
                     </StackPanel>
 
                     <!-- Gallery: virtualized grid; tiles stretch so whole columns fill the width (contact sheet) -->
@@ -291,7 +291,7 @@
                                 <MenuItem Header="{Binding AutoHeader}" Command="{Binding AutoEditPhotosCommand}"/>
                                 <MenuItem Header="{Binding DuplicatesHeader}" Command="{Binding FindDuplicatesCommand}"/>
                                 <Separator/>
-                                <MenuItem Header="Copy to computerâ€¦" Command="{Binding CopyCommand}"/>
+                                <MenuItem Header="Copy to computer…" Command="{Binding CopyCommand}"/>
                                 <MenuItem Header="Show in file manager" Command="{Binding RevealCommand}"/>
                                 <MenuItem Header="Copy file path" Command="{Binding CopyPathCommand}"/>
                                 <Separator/>
