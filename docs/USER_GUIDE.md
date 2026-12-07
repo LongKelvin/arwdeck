@@ -1,6 +1,6 @@
 # Arw Deck User Guide
 
-Version 1.2. A free Windows app to view, edit, export and safely clear what is on your Sony camera's memory card. Arw Deck is an independent project, not affiliated with or endorsed by Sony.
+Version 1.3.0. A free Windows app to view, edit, export and safely clear what is on your Sony camera's memory card. Arw Deck is an independent project, not affiliated with or endorsed by Sony.
 
 *This page is generated from `docs/make-guide.py`, together with the PDF and Word versions of the guide.*
 
@@ -68,7 +68,7 @@ If you only read one page, read this one.
 
 ### 3.1 What you need
 
-- Windows 10 (version 1809 or later) or Windows 11, 64-bit.
+- Windows 10 (version 1809 or later) or Windows 11, 64-bit; or Linux x64; or macOS on Apple Silicon (experimental).
 - A Sony Alpha camera card for browsing and safe delete (see section 4). Editing works with any JPG or HEIF photo from any folder.
 - Extra 168 MB of disk space if you add the optional on-device AI model.
 
@@ -80,11 +80,18 @@ If you only read one page, read this one.
 3. Run the installer and follow the pages. Keep “Download the on-device AI model” ticked if you want Topics, Find duplicates and Auto edit (168 MB, checked after download). You can add it later by running setup again.
 4. Start Arw Deck from the Start menu or the desktop shortcut.
 
+
+### 3.3 Linux and macOS
+
+- Linux (x64) is supported. Download arwdeck-<version>-linux-x64.tar.gz, unpack it and run ./arwdeck/install.sh. Arw Deck appears in your applications menu. Run ./install.sh --remove to uninstall.
+- macOS (Apple Silicon) is experimental. Download ArwDeck-<version>-osx-arm64.zip, unzip it, and right-click Arw Deck.app → Open the first time, because the app is not signed.
+- The on-device AI model is downloaded the first time you ask for it (or run download-ai-model.sh from the package).
+
 > [!NOTE]
-> Linux and macOS: Arw Deck also has a native build for both, with no release package yet. See docs/linux-setup.md in the repository.
+> Differences from Windows: on Linux and macOS, RAW files use the preview embedded in the ARW (full RAW development needs the Windows-only bionz-cli), video clips open in your system player, and Delete removes files outright instead of using the Trash. If your card is not found, open it with File → Open folder (Ctrl+O). See docs/linux-setup.md for building from source.
 
 
-### 3.3 Updating and uninstalling
+### 3.4 Updating and uninstalling
 
 - To update, run the newer installer over the old one. Your settings, saved edits and own looks are kept.
 - Help → Check for updates asks GitHub for the latest release. It only does this when you choose it; the app never checks by itself.
