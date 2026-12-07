@@ -41,7 +41,7 @@
     <None Include="..\..\docs\Arw-Deck-User-Guide.pdf" Link="docs\Arw-Deck-User-Guide.pdf" Condition="Exists('..\..\docs\Arw-Deck-User-Guide.pdf')"
           CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <None Include="..\..\models\clip-vit-b32\vision_model_fp16.onnx" Link="models\clip-vit-b32\vision_model_fp16.onnx"
-          Condition="Exists('..\..\models\clip-vit-b32\vision_model_fp16.onnx')"
+          Condition="Exists('..\..\models\clip-vit-b32\vision_model_fp16.onnx') And '$(IncludeAiModel)' != 'false'"
           CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 

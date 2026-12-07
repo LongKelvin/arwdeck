@@ -14,6 +14,16 @@ public partial class App : Application
     /// <summary>Set while the GPU model starts; left behind only if the driver crashed the app (see ClipModelOptions).</summary>
     public static string GpuCrashMarker { get; } = AppPaths.Combine("gpu-init.marker");
 
+    /// <summary>
+    /// The CLIP model: next to the app when bundled (developer builds), else in the data folder, where
+    /// installer/desktop/download-ai-model.sh puts it (an app bundle or a package should stay read-only).
+    /// </summary>
+    static string ModelDirectory()
+    {
+        var bundled = Path.Combine(AppContext.BaseDirectory, "models", ClipModelOptions.Family);
+        return File.Exists(Path.Combine(bundled, "vision_model_fp16.onnx")) ? bundled : AppPaths.Combine("models", ClipModelOptions.Family);
+    }
+
     public override void Initialize() => AvaloniaXamlLoader.Load(this);
 
     public override void OnFrameworkInitializationCompleted()
@@ -24,6 +34,7 @@ public partial class App : Application
             {
                 PreferGpu = sp.GetRequiredService<ISettingsStore>().Current.Ai.UseGpu,
                 GpuCrashMarker = GpuCrashMarker,
+                Directory = ModelDirectory(),
             })
             .AddUiServices()
             .BuildServiceProvider();

@@ -18,7 +18,7 @@ public sealed class WindowService(IServiceProvider services) : IWindowService
         var win = _settings = new SettingsWindow(services.GetRequiredService<SettingsViewModel>());
         if (about) win.Opened += (_, _) => win.ShowAbout();
         win.Closed += (_, _) => _settings = null;
-        if (DialogWindow.Owner is { IsVisible: true } owner) win.Show(owner); else win.Show();
+        if (DialogWindow.ActiveWindow is { IsVisible: true } owner) win.Show(owner); else win.Show();
     }
 
     public async Task<MediaItemViewModel?> ShowPreviewAsync(IReadOnlyList<MediaItemViewModel> items, int index)

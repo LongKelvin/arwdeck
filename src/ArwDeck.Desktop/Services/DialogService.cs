@@ -22,7 +22,7 @@ public sealed class DialogService(ISettingsStore settings) : IDialogService
 
     public async Task<bool> TypeToConfirmAsync(string title, string message, string word)
     {
-        var box = new TextBox { Watermark = word };
+        var box = new TextBox { PlaceholderText = word };
         var hint = new TextBlock { FontSize = 12, Foreground = Brushes.IndianRed };
         var panel = new StackPanel { Spacing = 6, Children = { box, hint } };
         while (true)
@@ -30,14 +30,14 @@ public sealed class DialogService(ISettingsStore settings) : IDialogService
             if (await DialogWindow.ShowAsync(title, message, [new("ok", "OK", "danger", IsDefault: true), new("no", "Cancel", IsCancel: true)], panel) != "ok") return false;
             if (box.Text?.Trim() == word) return true;
             hint.Text = $"Type {word} in capital letters.";
-            panel = new StackPanel { Spacing = 6, Children = { (box = new TextBox { Watermark = word }), (hint = new TextBlock { Text = hint.Text, FontSize = 12, Foreground = Brushes.IndianRed }) } };
+            panel = new StackPanel { Spacing = 6, Children = { (box = new TextBox { PlaceholderText = word }), (hint = new TextBlock { Text = hint.Text, FontSize = 12, Foreground = Brushes.IndianRed }) } };
         }
     }
 
     public Task<IProgressController> ShowProgressAsync(string title, string message, bool cancellable)
     {
         var w = new ProgressWindow(title, message, cancellable);
-        if (DialogWindow.Owner is { IsVisible: true } owner) _ = w.ShowDialog(owner);
+        if (DialogWindow.ActiveWindow is { IsVisible: true } owner) _ = w.ShowDialog(owner);
         else w.Show();
         return Task.FromResult<IProgressController>(w);
     }
@@ -62,7 +62,7 @@ public sealed class DialogService(ISettingsStore settings) : IDialogService
         return r == "ok" ? picker.Result : null;
     }
 
-    static IStorageProvider? Storage => DialogWindow.Owner is { } w ? TopLevel.GetTopLevel(w)?.StorageProvider : null;
+    static IStorageProvider? Storage => DialogWindow.ActiveWindow is { } w ? TopLevel.GetTopLevel(w)?.StorageProvider : null;
 
     public async Task<string?> PickFolderAsync(string title, string? initialFolder = null)
     {

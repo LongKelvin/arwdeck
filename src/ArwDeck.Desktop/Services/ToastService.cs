@@ -11,7 +11,7 @@ public sealed class ToastService : IToastService
 
     public void Show(ToastOptions o)
     {
-        if (DialogWindow.Owner is not { } window) return;
+        if (DialogWindow.ActiveWindow is not { } window) return;
         var manager = _managers.GetValue(window, w => new WindowNotificationManager(TopLevel.GetTopLevel(w))
         {
             Position = NotificationPosition.BottomRight, MaxItems = 3,

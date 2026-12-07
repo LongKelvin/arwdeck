@@ -3,7 +3,6 @@ using Avalonia.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ArwDeck.Theming;
-using Avalonia.Media;
 
 namespace ArwDeck.ViewModels;
 

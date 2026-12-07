@@ -53,7 +53,7 @@ public sealed class DialogWindow : Window
     }
 
     /// <summary>The window dialogs belong to: the active one, else the main window.</summary>
-    public static Window? Owner
+    public static Window? ActiveWindow
     {
         get
         {
@@ -72,7 +72,7 @@ public sealed class DialogWindow : Window
     /// <summary>Modal to the active window when there is one, else a plain window awaited until it closes.</summary>
     public static Task ShowModal(Window w)
     {
-        if (Owner is { IsVisible: true } owner && owner != w) return w.ShowDialog(owner);
+        if (ActiveWindow is { IsVisible: true } owner && owner != w) return w.ShowDialog(owner);
         var tcs = new TaskCompletionSource();
         w.Closed += (_, _) => tcs.TrySetResult();
         w.Show();

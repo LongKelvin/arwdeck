@@ -256,7 +256,10 @@ public partial class MainWindow
             var scale = RenderScaling;
             var rtb = new Avalonia.Media.Imaging.RenderTargetBitmap(new PixelSize((int)(Bounds.Width * scale), (int)(Bounds.Height * scale)), new Vector(96 * scale, 96 * scale));
             rtb.Render(this);
-            rtb.Save(path);
+#pragma warning disable CS0618 // the encoder-options overload is new in Avalonia 12; PNG defaults are what we want
+            using var file = File.Create(path);
+            rtb.Save(file);
+#pragma warning restore CS0618
         }, TimeSpan.FromSeconds(5));
     }
 }
