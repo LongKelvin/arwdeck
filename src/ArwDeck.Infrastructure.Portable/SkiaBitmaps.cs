@@ -9,7 +9,8 @@ namespace ArwDeck.Infrastructure;
 /// </summary>
 public static unsafe class SkiaBitmaps
 {
-    static readonly SKSamplingOptions Resample = new(SKCubicResampler.Mitchell);
+    // Trilinear (mipmapped): bilinear alone aliases fine highlights (hair, string lights) into sparkles past 2x.
+    static readonly SKSamplingOptions Resample = new(SKFilterMode.Linear, SKMipmapMode.Linear);
 
     /// <summary>Decodes to <paramref name="width"/> px wide (0 = full size), keeping the aspect ratio.</summary>
     public static PixelImage DecodeToWidth(ReadOnlySpan<byte> bytes, int width)
@@ -62,7 +63,7 @@ public static unsafe class SkiaBitmaps
             if (s.Width >= tw && s.Height >= th) { size = s; break; }
         }
 
-        var info = new SKImageInfo(size.Width, size.Height, SKColorType.Bgra8888, SKAlphaType.Premul);
+        var info = new SKImageInfo(size.Width, size.Height, SKColorType.Bgra8888, SKAlphaType.Opaque);
         bool exact = size.Width == tw && size.Height == th;
         var px = exact ? PixelPool.Rent(info.BytesSize) : GC.AllocateUninitializedArray<byte>(info.BytesSize);
         fixed (byte* p = px)
@@ -83,8 +84,8 @@ public static unsafe class SkiaBitmaps
         fixed (byte* s = src.Pixels)
         fixed (byte* d = dst)
         {
-            using var sp = new SKPixmap(new SKImageInfo(src.Width, src.Height, SKColorType.Bgra8888, SKAlphaType.Premul), (IntPtr)s, src.Stride);
-            using var dp = new SKPixmap(new SKImageInfo(w, h, SKColorType.Bgra8888, SKAlphaType.Premul), (IntPtr)d, w * 4);
+            using var sp = new SKPixmap(new SKImageInfo(src.Width, src.Height, SKColorType.Bgra8888, SKAlphaType.Opaque), (IntPtr)s, src.Stride);
+            using var dp = new SKPixmap(new SKImageInfo(w, h, SKColorType.Bgra8888, SKAlphaType.Opaque), (IntPtr)d, w * 4);
             if (!sp.ScalePixels(dp, Resample)) throw new InvalidOperationException("Resize failed.");
         }
         return new PixelImage { Pixels = dst, Width = w, Height = h };
@@ -97,11 +98,18 @@ public static unsafe class SkiaBitmaps
         return k >= 1 ? img : Resize(img, Math.Max(1, (int)Math.Round(img.Width * k)), Math.Max(1, (int)Math.Round(img.Height * k)));
     }
 
+    /// <summary>Shrinks to fit inside <paramref name="maxW"/>×<paramref name="maxH"/> (never enlarges).</summary>
+    public static PixelImage FitWithin(PixelImage img, int maxW, int maxH)
+    {
+        double k = Math.Min(1.0, Math.Min((double)maxW / img.Width, (double)maxH / img.Height));
+        return k >= 1 ? img : Resize(img, Math.Max(1, (int)Math.Round(img.Width * k)), Math.Max(1, (int)Math.Round(img.Height * k)));
+    }
+
     public static byte[] EncodeJpeg(PixelImage img, int quality)
     {
         fixed (byte* p = img.Pixels)
         {
-            using var pm = new SKPixmap(new SKImageInfo(img.Width, img.Height, SKColorType.Bgra8888, SKAlphaType.Premul), (IntPtr)p, img.Stride);
+            using var pm = new SKPixmap(new SKImageInfo(img.Width, img.Height, SKColorType.Bgra8888, SKAlphaType.Opaque), (IntPtr)p, img.Stride);
             using var data = pm.Encode(SKEncodedImageFormat.Jpeg, quality) ?? throw new InvalidOperationException("JPEG encode failed.");
             return data.ToArray();
         }
