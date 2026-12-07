@@ -1,5 +1,5 @@
 ﻿<Solution>
-  <!-- Arw Deck for Linux / macOS (Avalonia). The Windows (WPF) app is in ArwDeck.sln. See docs/cross-platform-port.md. -->
+  <!-- Arw Deck for Linux / macOS (Avalonia). The Windows (WPF) app is in ArwDeck.sln. See docs/linux-setup.md. -->
   <Folder Name="/src/">
     <Project Path="src/ArwDeck.Core/ArwDeck.Core.csproj" />
     <Project Path="src/ArwDeck.Infrastructure.Portable/ArwDeck.Infrastructure.Portable.csproj" />

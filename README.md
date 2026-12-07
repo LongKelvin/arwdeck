@@ -53,6 +53,8 @@ The on-device AI model is not inside the installers (it would quadruple their si
 (168 MB from huggingface.co, one pinned version checked by SHA-256); untick "Download the on-device AI model" to skip it.
 Arw Deck works without it, and running setup again adds it later.
 
+**Linux** has no release package yet: build it from source, see [docs/linux-setup.md](docs/linux-setup.md).
+
 ## Build
 
 ```

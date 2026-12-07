@@ -2,7 +2,7 @@
 
   <!--
     Arw Deck for Linux and macOS (also runs on Windows): Avalonia UI on Skia. The WPF app (src/ArwDeck.App) is separate
-    and untouched; this one shares ArwDeck.Core and links the portable infrastructure / AI code. See docs/cross-platform-port.md.
+    and untouched; this one shares ArwDeck.Core and links the portable infrastructure / AI code. See docs/linux-setup.md.
   -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
