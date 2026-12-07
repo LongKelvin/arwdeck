@@ -7,7 +7,6 @@ It's free, not sponsored by anyone and not for sale. Arw Deck is an independent 
 
 ![Arw Deck gallery](docs/screenshot.png)
 
-User guide: [docs/Arw-Deck-User-Guide.pdf](docs/Arw-Deck-User-Guide.pdf) (also under Help → User guide in the app).
 
 ## Which cameras
 
@@ -48,10 +47,6 @@ Download from [Releases](https://github.com/LongKelvin/arwdeck/releases):
 
 * `arwdeck-setup-<version>-standalone.exe`: everything included, nothing else to install.
 * `arwdeck-setup-<version>.exe`: smaller, needs the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) (x64).
-
-The on-device AI model is not inside the installers (it would quadruple their size). Setup shows what it is and downloads it
-(168 MB from huggingface.co, one pinned version checked by SHA-256); untick "Download the on-device AI model" to skip it.
-Arw Deck works without it, and running setup again adds it later.
 
 **Linux** has no release package yet: build it from source, see [docs/linux-setup.md](docs/linux-setup.md).
 
