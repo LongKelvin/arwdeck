@@ -47,6 +47,57 @@ public class DuplicateClustererTests
 
         Assert.Empty(DuplicateClusterer.Cluster(shots, new ClusterOptions { MaxTimeGap = null }));
     }
+
+    [Fact]
+    public void A_slowly_drifting_burst_does_not_chain_into_one_group()
+    {
+        // Each frame 12° from the previous one: neighbours match (cos 0.978), frames two apart don't (cos 0.914).
+        float[] At(double deg) => [(float)Math.Cos(deg * Math.PI / 180), (float)Math.Sin(deg * Math.PI / 180)];
+        var shots = Enumerable.Range(0, 5).Select(i => Shot($"F{i}", i, TestImages.Scene(40 + i), At(12 * i))).ToArray();
+
+        var groups = DuplicateClusterer.Cluster(shots);
+
+        Assert.All(groups, g => Assert.Equal(2, g.Count));
+        Assert.Equal(2, groups.Count); // F0+F1, F2+F3 (or another pairing); never three in one group
+    }
+}
+
+public class CullingPlanTests
+{
+    static MediaItem Item(string name, int seconds) =>
+        new() { Key = name, DisplayName = name, Kind = MediaKind.Photo, Taken = new DateTime(2026, 5, 1, 10, 0, 0).AddSeconds(seconds) };
+
+    [Fact]
+    public void Sharp_frame_of_a_burst_is_kept_and_an_unrelated_photo_is_left_alone()
+    {
+        var scene = TestImages.Scene(30);
+        var photos = new Dictionary<MediaItem, PhotoFeatures>
+        {
+            [Item("DSC1", 0)] = PhotoFeatures.Measure(TestImages.Blurred(scene, 2)),
+            [Item("DSC2", 1)] = PhotoFeatures.Measure(scene),
+            [Item("DSC3", 2)] = PhotoFeatures.Measure(TestImages.Blurred(scene, 1)),
+            [Item("DSC4", 9)] = PhotoFeatures.Measure(TestImages.Scene(31)),
+        };
+
+        var group = Assert.Single(Culling.Plan(photos, []));
+
+        Assert.Equal(3, group.Shots.Count);
+        Assert.Equal("DSC2", group.Shots[0].Item.DisplayName);
+        Assert.True(group.Shots[0].Suggestion.IsRecommendedKeep);
+        Assert.All(group.Shots.Skip(1), s => Assert.Equal(SuggestedAction.Delete, s.Suggestion.SuggestedAction));
+    }
+
+    [Fact]
+    public void Shots_with_the_same_name_in_different_folders_stay_distinct()
+    {
+        var scene = TestImages.Scene(32);
+        var photos = new Dictionary<MediaItem, PhotoFeatures>
+        {
+            [Item("DSC1", 0)] = PhotoFeatures.Measure(scene),
+            [Item("DSC1", 1)] = PhotoFeatures.Measure(TestImages.Blurred(scene, 2)),
+        };
+        Assert.Equal(2, Assert.Single(Culling.Plan(photos, [])).Shots.Select(s => s.Item).Distinct().Count());
+    }
 }
 
 public class ShotScorerTests

@@ -5,7 +5,7 @@ public enum SuggestedAction { Keep, Delete }
 /// <summary>What the scorer needs about one shot of a group. <paramref name="Aesthetic"/> is the CLIP quality score (0..1), if any.</summary>
 public sealed record ShotQuality(string Key, Sharpness Sharpness, ToneStats Tone, float? Aesthetic = null);
 
-/// <summary>One shot's verdict. Part scores are 0..1; sharpness and aesthetic are relative to the best in the group.</summary>
+/// <summary>One shot's verdict. Part scores are 0..1; sharpness is relative to the sharpest in the group, exposure and aesthetic absolute.</summary>
 public sealed record ShotSuggestion(
     string Key, double Score, double SharpnessScore, double ExposureScore, double? AestheticScore,
     bool IsRecommendedKeep, SuggestedAction SuggestedAction);
@@ -36,7 +36,6 @@ public static class ShotScorer
 
         double maxPeak = group.Max(q => q.Sharpness.Peak);
         bool hasAesthetic = group.All(q => q.Aesthetic.HasValue);
-        double aMin = hasAesthetic ? group.Min(q => q.Aesthetic!.Value) : 0, aMax = hasAesthetic ? group.Max(q => q.Aesthetic!.Value) : 0;
         double wa = hasAesthetic ? w.Aesthetic : 0, total = w.Sharpness + w.Exposure + wa;
 
         var scored = group.Select((q, index) =>
@@ -44,7 +43,8 @@ public static class ShotScorer
             // Laplacian variance grows with the square of edge contrast: the square root makes the ratio roughly linear in sharpness.
             double sharp = maxPeak <= 0 ? 1 : Math.Sqrt(q.Sharpness.Peak / maxPeak);
             double expo = ExposureScore(q.Tone);
-            double? aes = !hasAesthetic ? null : aMax - aMin < 1e-6 ? 1 : (q.Aesthetic!.Value - aMin) / (aMax - aMin);
+            // Absolute, not stretched to the group's range: near-identical shots differ little here, so it only breaks ties.
+            double? aes = hasAesthetic ? q.Aesthetic!.Value : null;
             double score = (w.Sharpness * sharp + w.Exposure * expo + wa * (aes ?? 0)) / total;
             return (q, index, sharp, expo, aes, score);
         })
