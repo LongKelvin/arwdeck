@@ -39,3 +39,6 @@ public static class LutGroups
         return string.Equals(clean, UserRootName, StringComparison.CurrentCultureIgnoreCase) ? "" : clean;
     }
 }
+
+/// <summary>Result of adding looks: how many, and the group they ended up in (after cleaning and a possible "(mine)" rename).</summary>
+public readonly record struct LutAddResult(int Added, string Group);

@@ -80,7 +80,7 @@ public sealed class LutLibrary : ILutLibrary
     public async Task<IReadOnlyList<string>> GetUserGroupsAsync() =>
         (await GetAsync()).Where(l => l.Kind == LutKind.User).Select(l => l.Category).Distinct().ToList();
 
-    public async Task<int> AddAsync(IEnumerable<string> files, string group, Func<string, Exception, Task> onError)
+    public async Task<LutAddResult> AddAsync(IEnumerable<string> files, string group, Func<string, Exception, Task> onError)
     {
         var shipped = (await GetAsync()).Where(l => l.Kind != LutKind.User).Select(l => l.Category).ToHashSet(StringComparer.CurrentCultureIgnoreCase);
         var name = LutGroups.CleanUserName(group);
@@ -100,7 +100,7 @@ public sealed class LutLibrary : ILutLibrary
             catch (Exception ex) { await onError(f, ex); }
         }
         if (added > 0) await ReloadAsync();
-        return added;
+        return new LutAddResult(added, name == "" ? LutGroups.UserRootName : name);
     }
 
     public async Task ReloadAsync()
