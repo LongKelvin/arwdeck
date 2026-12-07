@@ -57,6 +57,7 @@ Source: "..\src\ArwDeck.App\luts\*"; DestDir: "{app}\luts"; Flags: ignoreversion
 ; on-device AI: CLIP prompt embeddings + the vision model (tools\fetch-models.ps1; build.ps1 fetches it)
 Source: "{#SourceDir}\Prompts\*"; DestDir: "{app}\Prompts"; Flags: ignoreversion
 Source: "..\models\clip-vit-b32\vision_model_fp16.onnx"; DestDir: "{app}\models\clip-vit-b32"; Flags: ignoreversion
+Source: "..\src\ArwDeck.Ai\ThirdParty\CLIP-LICENSE.txt"; DestDir: "{app}\models\clip-vit-b32"; DestName: "LICENSE.txt"; Flags: ignoreversion
 
 [Icons]
 Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#AppExe}"
