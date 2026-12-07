@@ -35,6 +35,51 @@ public sealed class PixelImage
         return new PixelImage { Pixels = dst, Width = nw, Height = nh };
     }
 
+    /// <summary>Mirrored copy (or this image when neither flag is set).</summary>
+    public PixelImage Flipped(bool horizontal, bool vertical)
+    {
+        if (!horizontal && !vertical) return this;
+        int w = Width, h = Height;
+        var src = Pixels;
+        var dst = PixelPool.Rent(w * h * 4);
+        Parallel.For(0, h, y =>
+        {
+            var s = MemoryMarshal.Cast<byte, uint>(src.AsSpan(y * w * 4, w * 4));
+            var d = MemoryMarshal.Cast<byte, uint>(dst.AsSpan((vertical ? h - 1 - y : y) * w * 4, w * 4));
+            if (horizontal) for (int x = 0; x < w; x++) d[w - 1 - x] = s[x];
+            else s.CopyTo(d);
+        });
+        return new PixelImage { Pixels = dst, Width = w, Height = h };
+    }
+
+    /// <summary>The cropped region as a new image (or this image when the crop covers everything).</summary>
+    public PixelImage Cropped(CropRect crop)
+    {
+        if (crop.IsFull) return this;
+        var (x0, y0, cw, ch) = crop.ToPixels(Width, Height);
+        if (cw == Width && ch == Height) return this;
+        var src = Pixels;
+        int stride = Stride;
+        var dst = PixelPool.Rent(cw * ch * 4);
+        Parallel.For(0, ch, y => Buffer.BlockCopy(src, (y0 + y) * stride + x0 * 4, dst, y * cw * 4, cw * 4));
+        return new PixelImage { Pixels = dst, Width = cw, Height = ch };
+    }
+
+    /// <summary>
+    /// Flip then crop, as the recipe says. <paramref name="recycleSource"/>: this image's buffer is not needed afterwards,
+    /// so give it back to <see cref="PixelPool"/> when a copy replaces it (export). The preview keeps its base and passes false.
+    /// </summary>
+    public PixelImage WithGeometry(EditSettings s, bool recycleSource = false)
+    {
+        var cur = this;
+        bool owned = recycleSource;
+        var next = cur.Flipped(s.FlipH, s.FlipV);
+        if (next != cur) { if (owned) PixelPool.Return(cur.Pixels); cur = next; owned = true; }
+        next = cur.Cropped(s.Crop);
+        if (next != cur) { if (owned) PixelPool.Return(cur.Pixels); cur = next; }
+        return cur;
+    }
+
     /// <summary>Averages factor×factor blocks (fast, and exactly what colour statistics need).</summary>
     public PixelImage BoxDownscaled(int factor)
     {

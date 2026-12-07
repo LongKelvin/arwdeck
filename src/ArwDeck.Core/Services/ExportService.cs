@@ -23,7 +23,7 @@ public sealed class ExportService(IImageLoader loader, IImageEncoder encoder)
 
         if (o.Format != ExportFormat.OriginalsOnly)
         {
-            var img = loader.Load(item, s, 0, ct);
+            var img = loader.Load(item, s, 0, ct).WithGeometry(s, recycleSource: true);
             ct.ThrowIfCancellationRequested();
             ColorEngine.Apply(img.Pixels, img.Width, img.Height, img.Stride, s, lut);
             var path = ExportNaming.UniquePath(Path.Combine(o.Folder, ExportNaming.EditedName(item, s, lut, o)));

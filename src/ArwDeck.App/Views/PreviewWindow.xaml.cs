@@ -58,6 +58,9 @@ public partial class PreviewWindow : Theming.ChromeWindow
     /// <summary>Letter shortcuts (KeyBinding can't take a letter without a modifier); Esc closes the panel first, then the window.</summary>
     protected override void OnPreviewKeyDown(KeyEventArgs e)
     {
+        // Edit panel open: rotate / flip / crop / zoom / undo keys, same as the editor window (Esc closes the crop box first)
+        if (_vm.IsEdit && _vm.Editor != null && EditorShortcuts.Handle(e, _vm.Editor)) return;
+
         bool typing = e.OriginalSource is System.Windows.Controls.TextBox or System.Windows.Controls.ComboBox;
         if (!typing && Keyboard.Modifiers == ModifierKeys.None)
         {

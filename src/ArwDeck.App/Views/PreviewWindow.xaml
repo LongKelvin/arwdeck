@@ -86,15 +86,14 @@
                         <MenuItem Header="Delete…" InputGestureText="Del" Command="{Binding DeleteCommand}" Foreground="{DynamicResource DangerBrush}"/>
                     </ContextMenu>
                 </Grid.ContextMenu>
-                <Image Source="{Binding DisplayImage}" Stretch="Uniform" Margin="16" RenderOptions.BitmapScalingMode="HighQuality"/>
+                <Image Source="{Binding DisplayImage}" Stretch="Uniform" Margin="16" RenderOptions.BitmapScalingMode="HighQuality"
+                       Visibility="{Binding IsEdit, Converter={StaticResource InverseBoolToVisLocal}}"/>
+                <!-- Edit panel open: the same surface as the editor window (crop, flip, rotate, zoom, undo) -->
+                <v:EditorCanvas DataContext="{Binding Editor}" ShowNavigation="False" Visibility="{Binding DataContext.IsEdit, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVis}}"/>
                 <MediaElement x:Name="Video" LoadedBehavior="Manual" UnloadedBehavior="Close" Stretch="Uniform"
                               MediaOpened="Video_MediaOpened" MediaFailed="Video_MediaFailed"
                               Visibility="{Binding IsVideo, Converter={StaticResource BoolToVis}}"/>
                 <TextBlock Text="{Binding Message}" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}"/>
-                <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="24,20" Padding="10,6" Background="{DynamicResource OverlayBrush}" CornerRadius="8"
-                        Visibility="{Binding Editor.BusyText, Converter={StaticResource BoolToVis}, FallbackValue=Collapsed}">
-                    <TextBlock Text="{Binding Editor.BusyText}"/>
-                </Border>
             </Grid>
 
             <!-- Side panel: Info | Edit -->

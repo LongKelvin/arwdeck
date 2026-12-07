@@ -39,6 +39,9 @@ public sealed partial class MainViewModel : ObservableObject
 
     List<MediaItemViewModel> _all = new();
     int _photoCount, _videoCount;
+    CancellationTokenSource? _loadCts, _populateCts;
+    bool _populating;
+    int _populated, _populateTotal;
 
     public MainViewModel(IDialogService dialogs, IToastService toasts, IWindowService windows, IShellService shell, IDriveMonitor drives,
                          ILutLibrary luts, ISettingsStore settings, ExportCoordinator export, FileCopier copier,
@@ -58,9 +61,11 @@ public sealed partial class MainViewModel : ObservableObject
     public SelectionModel<MediaItemViewModel> Selection { get; } = new();
 
     [ObservableProperty] ObservableCollection<MediaItemViewModel> _items = new();
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasCard))] SonyCard? _card;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasCard)), NotifyPropertyChangedFor(nameof(ShowEmptyState))] SonyCard? _card;
     [ObservableProperty] string? _root;
     [ObservableProperty] bool _fixedFolder;    // opened from the command line or "Open folder…": no drive polling
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(ShowEmptyState))] bool _isLoading;   // scanning: the grid shows skeleton tiles
+    [ObservableProperty] string _loadingText = "";
     [ObservableProperty, NotifyPropertyChangedFor(nameof(IsIdle))] bool _isBusy;
     [ObservableProperty] KindFilter _kind;
     [ObservableProperty] IReadOnlyList<DayViewModel> _days = [];
@@ -80,7 +85,12 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty] IReadOnlyList<MenuEntryViewModel> _quickLooks = [];
 
     public bool HasCard => Card != null;
+    /// <summary>The "connect your camera" panel: only when there is nothing open and nothing on its way.</summary>
+    public bool ShowEmptyState => Card == null && !IsLoading;
     public bool IsIdle => !IsBusy;
+
+    /// <summary>Placeholder tiles for the loading grid (the view sizes them like real tiles).</summary>
+    public IReadOnlyList<int> Skeletons { get; } = Enumerable.Range(0, 48).ToArray();
     DateTime? SelectedDay => Days.FirstOrDefault(d => d.IsSelected)?.Date;
 
     List<MediaItemViewModel> Selected => Selection.Items.ToList();
@@ -167,38 +177,84 @@ public sealed partial class MainViewModel : ObservableObject
 
     [RelayCommand] void About() => _windows.ShowSettings(about: true);
 
+    /// <summary>
+    /// Opens a card or folder without ever blocking the UI thread: touching the drive (volume probe, free space, directory
+    /// listing) and building the view models all run on the thread pool, while the grid shows skeleton tiles and a live
+    /// "N found" count. The result is then added to the grid in chunks, so the first screenful appears at once.
+    /// A newer call cancels the one in flight.
+    /// </summary>
     async Task LoadCardAsync(string? root)
     {
+        _loadCts?.Cancel();
+        _populateCts?.Cancel();
+        _populating = false;
+        var cts = _loadCts = new CancellationTokenSource();
+        var ct = cts.Token;
+
         _thumbs.Reset();
         Root = root;
-        Card = root == null ? null : new SonyCard(root);
+        Card = null;
         _all = new();
         _photoCount = _videoCount = 0;
         Days = [];
         AllCount = 0;
         IsAllDays = true;
         Items = new();
-        UpdateCardInfo();
+        IsLoading = root != null;
         RefreshCommands();
-        if (Card == null)
+        if (root == null)
         {
+            CardText = "No card"; CardUsageText = "–"; CardUsage = 0;
             SelectionTitle = "No card"; SelectionSubtitle = "";
             StatusText = "Waiting for the camera (Mass Storage) or a card reader…";
             return;
         }
 
-        SelectionTitle = "Reading card…";
-        var card = Card;
-        List<MediaItem> items;
-        try { items = await Task.Run(card.Scan); }
-        catch (Exception ex) { StatusText = "Scan failed: " + ex.Message; return; }
-        if (card != Card) return;
+        CardText = root; CardUsageText = "–"; CardUsage = 0;
+        SelectionTitle = "Reading card…"; SelectionSubtitle = "";
+        StatusText = "";
+        LoadingText = "Reading card…";
+        var fixedFolder = FixedFolder;
+        try
+        {
+            // SonyCard probes the drive in its constructor, DriveInfo asks the volume: both can stall on a sleeping USB reader.
+            var (card, info) = await Task.Run(() => (new SonyCard(root), ReadCardInfo(root, fixedFolder)), ct);
+            if (ct.IsCancellationRequested) return;
+            Card = card;
+            (CardText, CardUsageText, CardUsage) = info;
+            RefreshCommands();
+            var what = card.IsCameraCard ? "card" : "folder";
+            SelectionTitle = LoadingText = $"Reading {what}…";
 
-        _all = items.Select(i => new MediaItemViewModel(i, _thumbs)).ToList();
-        CountKinds();
-        Days = _all.GroupBy(v => v.Item.Taken.Date).OrderByDescending(g => g.Key)
-                   .Select(g => new DayViewModel(g.Key, g.Count(), _ => { IsAllDays = false; ApplyFilter(); })).ToList();
-        ApplyFilter();
+            var progress = new Progress<int>(n =>
+            {
+                if (ct.IsCancellationRequested) return;
+                SelectionSubtitle = $"{n:N0} found";
+                LoadingText = $"Reading {what}… {n:N0} found";
+            });
+            var (all, days) = await Task.Run(() =>
+            {
+                var items = card.Scan(progress, ct);
+                var vms = items.Select(i => new MediaItemViewModel(i, _thumbs)).ToList();
+                var days = vms.GroupBy(v => v.Item.Taken.Date).OrderByDescending(g => g.Key).Select(g => (g.Key, g.Count())).ToList();
+                return (vms, days);
+            }, ct);
+            if (ct.IsCancellationRequested) return;
+
+            _all = all;
+            CountKinds();
+            Days = days.Select(d => new DayViewModel(d.Item1, d.Item2, _ => { IsAllDays = false; ApplyFilter(); })).ToList();
+            ApplyFilter(progressive: true);
+            IsLoading = false;
+        }
+        catch (OperationCanceledException) { }       // superseded by a newer load, which owns the state now
+        catch (Exception ex)
+        {
+            if (ct.IsCancellationRequested) return;
+            IsLoading = false;
+            SelectionTitle = "Couldn't read " + (Card?.IsCameraCard == false ? "folder" : "card"); SelectionSubtitle = "";
+            StatusText = "Scan failed: " + ex.Message;
+        }
     }
 
     void CountKinds()
@@ -208,32 +264,65 @@ public sealed partial class MainViewModel : ObservableObject
         _videoCount = _all.Count - _photoCount;
     }
 
-    void UpdateCardInfo()
+    /// <summary>Free space and usage of the drive holding <paramref name="root"/> (thread-pool safe).</summary>
+    static (string text, string usageText, double usage) ReadCardInfo(string root, bool fixedFolder)
     {
-        if (Root == null) { CardText = "No card"; CardUsageText = "–"; CardUsage = 0; return; }
         try
         {
-            var d = new DriveInfo(Path.GetPathRoot(Root)!);
+            var d = new DriveInfo(Path.GetPathRoot(root)!);
             var mode = d.DriveType == DriveType.Removable ? "Mass Storage" : "Folder";
-            CardText = FixedFolder && Root.Length > 3 ? Root : $"{d.Name.TrimEnd('\\')}  ·  {mode}  ·  {ByteSize.Format(d.AvailableFreeSpace)} free";
+            var text = fixedFolder && root.Length > 3 ? root : $"{d.Name.TrimEnd('\\')}  ·  {mode}  ·  {ByteSize.Format(d.AvailableFreeSpace)} free";
             long used = d.TotalSize - d.AvailableFreeSpace;
-            CardUsageText = $"{ByteSize.Format(used)} / {ByteSize.Format(d.TotalSize)}";
-            CardUsage = (double)used / Math.Max(1, d.TotalSize);
+            return (text, $"{ByteSize.Format(used)} / {ByteSize.Format(d.TotalSize)}", (double)used / Math.Max(1, d.TotalSize));
         }
-        catch { CardText = Root; }
+        catch { return (root, "–", 0); }
     }
 
     // ------------------------------------------------------------ filter / status
 
-    void ApplyFilter()
+    const int FirstChunk = 120;   // roughly a screenful and a half: appears in the same frame the scan result lands
+    const int NextChunk = 150;
+
+    /// <param name="progressive">Add the matches in chunks (first load of a big card) instead of all at once.</param>
+    void ApplyFilter(bool progressive = false)
     {
+        _populateCts?.Cancel();
+        _populating = false;
         IEnumerable<MediaItemViewModel> q = _all;
         if (Kind == KindFilter.Photos) q = q.Where(v => v.Item.Kind == MediaKind.Photo);
         else if (Kind == KindFilter.Videos) q = q.Where(v => v.Item.Kind != MediaKind.Photo);
         if (SelectedDay is { } day) q = q.Where(v => v.Item.Taken.Date == day);
-        Items = new ObservableCollection<MediaItemViewModel>(q); // one reset instead of hundreds of Add notifications
+        var list = q.ToList();
+
+        if (progressive && list.Count > FirstChunk)
+        {
+            var target = new ObservableCollection<MediaItemViewModel>(list.Take(FirstChunk));
+            Items = target;
+            _ = AppendAsync(list, target, (_populateCts = new()).Token);
+        }
+        else Items = new ObservableCollection<MediaItemViewModel>(list); // one reset instead of hundreds of Add notifications
         UpdateStatus();
         RefreshCommands();
+    }
+
+    /// <summary>Adds the rest of <paramref name="list"/> a chunk at a time, yielding to input and rendering in between.</summary>
+    async Task AppendAsync(List<MediaItemViewModel> list, ObservableCollection<MediaItemViewModel> target, CancellationToken ct)
+    {
+        _populating = true;
+        _populateTotal = list.Count;
+        try
+        {
+            for (int i = FirstChunk; i < list.Count; i += NextChunk)
+            {
+                _populated = i;
+                UpdateStatus();
+                await Task.Delay(16, ct);
+                for (int j = i; j < Math.Min(i + NextChunk, list.Count); j++) target.Add(list[j]);
+            }
+        }
+        catch (OperationCanceledException) { return; } // filter changed or another card opened: that call reset the flag
+        _populating = false;
+        UpdateStatus();
     }
 
     void OnSelectionChanged()
@@ -258,9 +347,11 @@ public sealed partial class MainViewModel : ObservableObject
         else
         {
             SelectionTitle = SelectedDay is { } d ? d.ToString("MMMM d, yyyy") : "All days";
-            SelectionSubtitle = $"{Items.Count} items";
+            SelectionSubtitle = $"{(_populating ? _populateTotal : Items.Count):N0} items";
         }
-        StatusText = $"{_photoCount} photos · {_videoCount} videos    ·    Right-click for actions · E edit · B batch look · Del delete";
+        StatusText = _populating
+            ? $"Showing {_populated:N0} of {_populateTotal:N0}…"
+            : $"{_photoCount} photos · {_videoCount} videos    ·    Right-click for actions · E edit · B batch look · Del delete";
     }
 
     void RefreshCommands()
