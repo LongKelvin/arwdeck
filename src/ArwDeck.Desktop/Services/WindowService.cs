@@ -7,16 +7,16 @@ public sealed class WindowService(IServiceProvider services) : IWindowService
 {
     SettingsWindow? _settings;
 
-    public void ShowSettings(bool about = false)
+    public Task ShowAboutAsync() => DialogWindow.ShowModal(new AboutWindow(services.GetRequiredService<IShellService>()));
+
+    public void ShowSettings()
     {
         if (_settings != null)
         {
             _settings.Activate();
-            if (about) _settings.ShowAbout();
             return;
         }
         var win = _settings = new SettingsWindow(services.GetRequiredService<SettingsViewModel>());
-        if (about) win.Opened += (_, _) => win.ShowAbout();
         win.Closed += (_, _) => _settings = null;
         if (DialogWindow.ActiveWindow is { IsVisible: true } owner) win.Show(owner); else win.Show();
     }

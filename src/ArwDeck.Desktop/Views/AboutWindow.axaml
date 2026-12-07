@@ -1,0 +1,28 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="ArwDeck.Views.AboutWindow"
+        Title="About Arw Deck" Width="520" SizeToContent="Height" CanResize="False" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner" Icon="/Assets/app.ico" Background="{DynamicResource RaisedBrush}">
+    <StackPanel Margin="28,24,28,20" Spacing="14">
+        <Grid ColumnDefinitions="Auto,*">
+            <Image Source="/Assets/icon-256.png" Width="72" Height="72" Margin="0,0,20,0" VerticalAlignment="Top"/>
+            <StackPanel Grid.Column="1" Spacing="2">
+                <TextBlock Text="Arw Deck" FontSize="20" FontWeight="SemiBold"/>
+                <TextBlock Name="VersionText" Foreground="{DynamicResource MutedBrush}"/>
+                <TextBlock Name="EditionText" Foreground="{DynamicResource MutedBrush}" FontSize="12" TextWrapping="Wrap"/>
+                <TextBlock Text="A personal project by Kelvin (Long Kelvin), made for and used with my own Sony a6400."
+                           TextWrapping="Wrap" Margin="0,12,0,0"/>
+                <Button Content="GitHub" Click="GitHub_Click" HorizontalAlignment="Left" Margin="0,8,0,0"/>
+                <!-- Required by CC BY-SA 4.0 for the film emulation looks (see luts/SOURCES.md) -->
+                <TextBlock FontSize="11.5" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" LineHeight="17" Margin="0,12,0,0"
+                           Text="Film emulation looks by Pat David, via the HaldCLUT Presets collection, licensed CC BY-SA 4.0; converted to .cube and resampled to 33×33×33. Film stock names only describe the look; no affiliation with or endorsement by their trademark owners."/>
+                <WrapPanel Margin="0,4,0,0">
+                    <Button Content="Pat David" Tag="https://blog.patdavid.net/2013/08/film-emulation-presets-in-gmic-gimp.html" Click="Link_Click" Margin="0,0,6,0"/>
+                    <Button Content="HaldCLUT collection" Tag="https://github.com/cyangraphics/clut" Click="Link_Click" Margin="0,0,6,0"/>
+                    <Button Content="CC BY-SA 4.0" Tag="https://creativecommons.org/licenses/by-sa/4.0/" Click="Link_Click"/>
+                </WrapPanel>
+            </StackPanel>
+        </Grid>
+        <Button Content="Close" Classes="primary" HorizontalAlignment="Right" MinWidth="90" IsDefault="True" IsCancel="True" Click="Close_Click"/>
+    </StackPanel>
+</Window>

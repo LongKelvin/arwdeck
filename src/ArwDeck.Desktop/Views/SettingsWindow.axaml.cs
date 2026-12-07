@@ -14,7 +14,5 @@ public partial class SettingsWindow : Window
         Closed += (_, _) => vm.Save();
     }
 
-    public void ShowAbout() => AboutSection.BringIntoView();
-
     void Done_Click(object? sender, RoutedEventArgs e) => Close();
 }

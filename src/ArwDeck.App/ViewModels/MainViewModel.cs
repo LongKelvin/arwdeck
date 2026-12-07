@@ -267,7 +267,7 @@ public sealed partial class MainViewModel : ObservableObject
         else _drives.Refresh(force: true);
     }
 
-    [RelayCommand] void About() => _windows.ShowSettings(about: true);
+    [RelayCommand] void About() => _windows.ShowAbout();
     [RelayCommand] void Preferences() => _windows.ShowSettings();
 
     // ------------------------------------------------------------ help

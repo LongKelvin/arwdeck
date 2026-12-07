@@ -135,7 +135,6 @@
     </Style>
     <Style Selector="Rectangle.toolSeparator">
         <Setter Property="Width" Value="1"/>
-        <Setter Property="Height" Value="20"/>
         <Setter Property="Margin" Value="8,0"/>
         <Setter Property="Fill" Value="{DynamicResource LineBrush}"/>
         <Setter Property="VerticalAlignment" Value="Center"/>
@@ -230,4 +229,15 @@
         <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
     </Style>
     <Style Selector="MenuItem.danger"><Setter Property="Foreground" Value="{DynamicResource DangerBrush}"/></Style>
+
+    <!-- Compact slider for the status bar (Fluent's is 32 px tall with a big thumb, which sits off the text baseline) -->
+    <Style Selector="Slider.compact">
+        <Setter Property="MinHeight" Value="0"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Style.Resources>
+            <x:Double x:Key="SliderHorizontalThumbWidth">14</x:Double>
+            <x:Double x:Key="SliderHorizontalThumbHeight">14</x:Double>
+            <x:Double x:Key="SliderTrackThemeHeight">3</x:Double>
+        </Style.Resources>
+    </Style>
 </Styles>

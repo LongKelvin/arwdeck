@@ -106,7 +106,7 @@
                         <Separator/>
                         <MenuItem Header="_Check for updates…" Command="{Binding CheckForUpdatesCommand}"/>
                         <Separator/>
-                        <MenuItem Header="_About Arw Deck (version, author)" Command="{Binding AboutCommand}"/>
+                        <MenuItem Header="_About Arw Deck" Command="{Binding AboutCommand}"/>
                     </MenuItem>
                 </Menu>
 
@@ -264,7 +264,7 @@
                     <DockPanel>
                         <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
                             <TextBlock Text="Size" Classes="muted" VerticalAlignment="Center" Margin="0,0,8,0" FontSize="12"/>
-                            <Slider Width="120" Minimum="120" Maximum="320" Value="{Binding TileSize}" VerticalAlignment="Center"/>
+                            <Slider Classes="compact" Width="120" Minimum="120" Maximum="320" Value="{Binding TileSize}"/>
                         </StackPanel>
                         <TextBlock Text="{Binding StatusText}" Classes="muted" VerticalAlignment="Center" FontSize="12" TextTrimming="CharacterEllipsis"/>
                     </DockPanel>
