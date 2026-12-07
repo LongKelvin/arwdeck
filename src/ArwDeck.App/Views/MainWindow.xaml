@@ -196,7 +196,7 @@
                         <Separator/>
                         <MenuItem Header="_Check for updates…" Command="{Binding CheckForUpdatesCommand}"/>
                         <Separator/>
-                        <MenuItem Header="_About Arw Deck (version, author)" Command="{Binding AboutCommand}"/>
+                        <MenuItem Header="_About Arw Deck" Command="{Binding AboutCommand}"/>
                     </MenuItem>
                 </Menu>
                 <Button x:Name="CardChip" Click="CardChip_Click" Padding="10,0" MinHeight="28" Height="28" ToolTip="Choose card" IsEnabled="{Binding IsIdle}">
@@ -281,7 +281,7 @@
                             <TextBlock Text="Topics" Style="{StaticResource SectionLabel}" Margin="10,0,0,0" VerticalAlignment="Center"/>
                         </DockPanel>
                         <WrapPanel Margin="8,8,0,0" Visibility="{Binding HasTopics, Converter={StaticResource BoolToVis}}">
-                            <RadioButton Style="{StaticResource TopicChip}" IsChecked="{Binding IsAllTopics}">
+                            <RadioButton Style="{StaticResource TopicChip}" IsChecked="{Binding IsAllTopics, Mode=OneWay}" Command="{Binding ShowAllTopicsCommand}">
                                 <TextBlock Text="All" FontSize="12"/>
                             </RadioButton>
                         </WrapPanel>
@@ -296,7 +296,8 @@
                             </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate DataType="vm:TopicViewModel">
-                                    <RadioButton Style="{StaticResource TopicChip}" IsChecked="{Binding IsSelected}">
+                                    <RadioButton Style="{StaticResource TopicChip}" IsChecked="{Binding IsSelected, Mode=OneWay}"
+                                                 Command="{Binding DataContext.PickTopicCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}">
                                         <TextBlock FontSize="12">
                                             <Run Text="{Binding Label, Mode=OneWay}"/>
                                             <Run Text="{Binding Count, Mode=OneWay}" Foreground="{DynamicResource MutedBrush}"/>

@@ -73,7 +73,9 @@ public interface IDriveMonitor
 /// <summary>Opens the app's secondary windows, so view models don't create views.</summary>
 public interface IWindowService
 {
-    void ShowSettings(bool about = false);
+    void ShowSettings();
+    /// <summary>Modal About dialog: logo, version, credits.</summary>
+    Task ShowAboutAsync();
     Task<MediaItemViewModel?> ShowPreviewAsync(IReadOnlyList<MediaItemViewModel> items, int index);
     void ShowEditor(IReadOnlyList<MediaItemViewModel> photos, MediaItemViewModel? start, bool batch, bool auto = false, EditorTool tool = EditorTool.None);
     Task<IReadOnlyList<MediaItemViewModel>?> ShowCullAsync(CullViewModel vm);

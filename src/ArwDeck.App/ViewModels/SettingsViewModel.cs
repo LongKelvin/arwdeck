@@ -35,7 +35,6 @@ public sealed class AccentOptionViewModel(string name, string hex, Action<Option
 
 public sealed partial class SettingsViewModel : ObservableObject
 {
-    public const string GitHubUrl = "https://github.com/LongKelvin";
 
     readonly ISettingsStore _settings;
     readonly ThumbnailCache _cache;
@@ -48,7 +47,6 @@ public sealed partial class SettingsViewModel : ObservableObject
     public IReadOnlyList<ThemeOptionViewModel> Themes { get; }
     public IReadOnlyList<AccentOptionViewModel> Accents { get; }
     public ExportOptionsViewModel Export { get; }
-    public string VersionText { get; } = AppInfo.VersionString;
 
     [ObservableProperty] bool _useWindowsAccent;
     [ObservableProperty] string _cacheText = "";
@@ -205,8 +203,6 @@ public sealed partial class SettingsViewModel : ObservableObject
         _toasts.ShowSuccess("Looks reloaded.", "Looks");
     }
 
-    [RelayCommand] void OpenGitHub() => _shell.OpenUrl(GitHubUrl);
-    [RelayCommand] void OpenUrl(string url) => _shell.OpenUrl(url);
 
     /// <summary>Persists everything (export defaults are edited in place).</summary>
     public void Save() => _settings.Save();

@@ -1,23 +1,29 @@
 #!/usr/bin/env bash
-# Builds the native Arw Deck (Avalonia) packages for Linux and macOS.
+# Builds the native Arw Deck (Avalonia) packages for Linux and macOS. Self-contained: no .NET install needed to run.
 #
-#   installer/desktop/build.sh                     # linux-x64
-#   installer/desktop/build.sh linux-arm64 osx-arm64 osx-x64
+#   installer/desktop/build.sh                       # linux-x64
+#   installer/desktop/build.sh linux                 # linux-x64 + linux-arm64
+#   installer/desktop/build.sh mac                   # osx-arm64 + osx-x64
+#   installer/desktop/build.sh all                   # every target above
+#   installer/desktop/build.sh linux-arm64 osx-arm64 # explicit runtime ids
 #
-# Linux: installer/output/arwdeck-<version>-<rid>.tar.gz (unpack, run ./arwdeck/install.sh or ./arwdeck/app/arwdeck)
-# macOS: installer/output/ArwDeck-<version>-<rid>.zip  ("Arw Deck.app", unsigned)
-# Self-contained: no .NET install needed on the target machine.
+# Linux: installer/output/arwdeck-<version>.<build>-<rid>.tar.gz   (unpack, run ./arwdeck/install.sh)
+# macOS: installer/output/ArwDeck-<version>.<build>-<rid>.zip      ("Arw Deck.app", unsigned; build on a Mac to get
+#        the icon and the executable bit)
+# The Windows installers come from installer/build.ps1, which also calls this script for -Linux / -Mac.
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/../.." && pwd)
 here="$root/installer/desktop"
 out="$root/installer/output"
-version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' "$root/Directory.Build.props")
+version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' "$root/Directory.Build.props" | head -1 | tr -d '\r')
+# Build number = commit count, same scheme as installer/build.ps1.
 build=$(git -C "$root" rev-list --count HEAD 2>/dev/null || echo 0)
+full="$version.$build"
 mkdir -p "$out"
 
 # tools/models.json is the single source of the pinned model URL and hash (no jq needed).
-json() { tr -d '\n' < "$root/tools/models.json" | grep -o "\"$1\": *\"[^\"]*\"" | head -1 | sed 's/.*: *"\(.*\)"/\1/'; }
+json() { tr -d '\n\r' < "$root/tools/models.json" | grep -o "\"$1\": *\"[^\"]*\"" | head -1 | sed 's/.*: *"\(.*\)"/\1/'; }
 model_script() { # dest
   local url="https://huggingface.co/$(json repo)/resolve/$(json revision)/$(json path)"
   sed -e "s|@MODEL_URL@|$url|" -e "s|@MODEL_SHA256@|$(json sha256)|" "$here/download-ai-model.sh" > "$1"
@@ -32,21 +38,24 @@ publish() { # rid dir
 package_linux() { # rid
   local stage; stage=$(mktemp -d)
   local dir="$stage/arwdeck"
+  echo "== Linux $1 ($full)"
   publish "$1" "$dir/app"
   chmod +x "$dir/app/arwdeck"
   cp "$root/brand/png/icon-256.png" "$dir/arwdeck.png"
   cp "$here/arwdeck.desktop" "$here/install.sh" "$dir/"
   model_script "$dir/download-ai-model.sh"
   chmod +x "$dir/install.sh"
-  local tgz="$out/arwdeck-$version-$1.tar.gz"
-  tar -C "$stage" -czf "$tgz" arwdeck
+  local tgz="$out/arwdeck-$full-$1.tar.gz"
+  # relative archive name: GNU tar on Git Bash reads "C:" in an absolute path as a remote host
+  (cd "$out" && tar -czf "$(basename "$tgz")" -C "$stage" arwdeck)
   rm -rf "$stage"
-  echo "built $tgz"
+  echo "-> $tgz"
 }
 
 package_mac() { # rid
   local stage; stage=$(mktemp -d)
   local app="$stage/Arw Deck.app"
+  echo "== macOS $1 ($full)"
   mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
   publish "$1" "$app/Contents/MacOS"
   chmod +x "$app/Contents/MacOS/arwdeck"
@@ -58,21 +67,33 @@ package_mac() { # rid
     cp "$root/brand/png/icon-32.png" "$set/icon_16x16@2x.png"; cp "$root/brand/png/icon-64.png" "$set/icon_32x32@2x.png"
     cp "$root/brand/png/icon-256.png" "$set/icon_128x128@2x.png"
     iconutil -c icns "$set" -o "$app/Contents/Resources/arwdeck.icns"
+  else
+    echo "   (not on macOS: no .icns icon in this bundle)"
   fi
-  local zip="$out/ArwDeck-$version-$1.zip"
+  local zip="$out/ArwDeck-$full-$1.zip"
   rm -f "$zip"
   if command -v ditto >/dev/null; then ditto -c -k --keepParent "$app" "$zip"   # keeps permissions and bundle metadata
   else (cd "$stage" && zip -qry "$zip" "Arw Deck.app"); fi
   (cd "$stage" && zip -qj "$zip" download-ai-model.sh)
   rm -rf "$stage"
-  echo "built $zip"
+  echo "-> $zip"
 }
 
-rids=("$@"); [ ${#rids[@]} -eq 0 ] && rids=(linux-x64)
+rids=()
+for a in "$@"; do
+  case "$a" in
+    linux) rids+=(linux-x64 linux-arm64) ;;
+    mac|macos|osx) rids+=(osx-arm64 osx-x64) ;;
+    all) rids+=(linux-x64 linux-arm64 osx-arm64 osx-x64) ;;
+    *) rids+=("$a") ;;
+  esac
+done
+[ ${#rids[@]} -eq 0 ] && rids=(linux-x64)
+
 for rid in "${rids[@]}"; do
   case "$rid" in
-    linux-*) package_linux "$rid" ;;
-    osx-*)   package_mac "$rid" ;;
-    *) echo "unsupported runtime: $rid" >&2; exit 1 ;;
+    linux-x64|linux-arm64) package_linux "$rid" ;;
+    osx-x64|osx-arm64)     package_mac "$rid" ;;
+    *) echo "unsupported target: $rid (use linux, mac, all, linux-x64, linux-arm64, osx-arm64, osx-x64)" >&2; exit 1 ;;
   esac
 done

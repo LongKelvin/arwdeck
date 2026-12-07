@@ -28,8 +28,52 @@ public partial class MainWindow : ChromeWindow
         Bar.LeftContent = LeftSlot;
         InputBindings.Add(new KeyBinding(new CommunityToolkit.Mvvm.Input.RelayCommand(Close), Key.Q, ModifierKeys.Control));
         Bar.CenterContent = FilterHost;
+        vm.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(MainViewModel.Items)) RefreshGallery(); };
         Loaded += (_, _) => vm.Start(Environment.GetCommandLineArgs().Skip(1).FirstOrDefault());
         Closing += (_, _) => vm.Save();
+    }
+
+    /// <summary>
+    /// A new item list (topic, day or kind filter): start at the top and lay the panel out again now. Otherwise the
+    /// virtualizing panel keeps the old scroll offset, which can be past the end of a shorter list, and draws nothing
+    /// until the user scrolls or resizes the window.
+    /// </summary>
+    void RefreshGallery()
+    {
+        Dispatcher.BeginInvoke(() =>
+        {
+            if (Gallery.Items.Count > 0) Gallery.ScrollIntoView(Gallery.Items[0]);
+            if (FindScrollViewer(Gallery) is { } sv) sv.ScrollToTop();
+            // The panel is the one that must re-measure: invalidating the ListBox alone does not reach it.
+            if (FindPanel(Gallery) is { } panel) { panel.InvalidateMeasure(); panel.InvalidateArrange(); }
+            Gallery.InvalidateMeasure();
+            Gallery.UpdateLayout();
+            // Without keyboard focus in the gallery the old tiles stay on screen until the user clicks into it. A filter chip
+            // or the day list had the focus: hand it to the gallery, which is where Del / Enter / arrows act next anyway.
+            if (Gallery.IsVisible && Gallery.IsEnabled && Gallery.Items.Count > 0 && !Gallery.IsKeyboardFocusWithin) Gallery.Focus();
+        }, System.Windows.Threading.DispatcherPriority.Render);
+    }
+
+    static Panel? FindPanel(DependencyObject root)
+    {
+        for (int i = 0, n = System.Windows.Media.VisualTreeHelper.GetChildrenCount(root); i < n; i++)
+        {
+            var child = System.Windows.Media.VisualTreeHelper.GetChild(root, i);
+            if (child is Panel { IsItemsHost: true } p) return p;
+            if (FindPanel(child) is { } found) return found;
+        }
+        return null;
+    }
+
+    static ScrollViewer? FindScrollViewer(DependencyObject root)
+    {
+        for (int i = 0, n = System.Windows.Media.VisualTreeHelper.GetChildrenCount(root); i < n; i++)
+        {
+            var child = System.Windows.Media.VisualTreeHelper.GetChild(root, i);
+            if (child is ScrollViewer sv) return sv;
+            if (FindScrollViewer(child) is { } found) return found;
+        }
+        return null;
     }
 
     void Zoom_Changed(object sender, RoutedPropertyChangedEventArgs<double> e) => LayoutTiles();

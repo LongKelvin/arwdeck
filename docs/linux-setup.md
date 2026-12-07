@@ -31,9 +31,10 @@ dotnet publish src/ArwDeck.Desktop -c Release -r linux-x64 --self-contained -o d
 ## Install into your applications menu
 
 ```bash
-bash installer/desktop/build.sh linux-x64       # writes installer/output/arwdeck-<version>-linux-x64.tar.gz
+bash installer/desktop/build.sh linux-x64       # writes installer/output/arwdeck-<version>.<build>-linux-x64.tar.gz
+# on Windows: .installerbuild.ps1 -Linux       (runs the same script through Git Bash)
 tar xzf installer/output/arwdeck-*-linux-x64.tar.gz
-cd arwdeck && ./install.sh                    # per user, no root; "./install.sh --remove" uninstalls
+cd arwdeck && bash install.sh                 # per user, no root; "./install.sh --remove" uninstalls
 ```
 
 ## On-device AI model (optional)

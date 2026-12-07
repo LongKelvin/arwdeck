@@ -5,7 +5,9 @@ namespace ArwDeck.Services;
 /// <summary>Opens the app's secondary windows, so view models don't create views.</summary>
 public interface IWindowService
 {
-    void ShowSettings(bool about = false);
+    void ShowSettings();
+    /// <summary>Modal About dialog: logo, version, credits.</summary>
+    void ShowAbout();
     /// <summary>Modal preview. Returns the item the user asked to delete, if any.</summary>
     MediaItemViewModel? ShowPreview(IReadOnlyList<MediaItemViewModel> items, int index);
     /// <summary>Opens an independent editor window (batch = one shared look for all photos; auto = auto edit each photo on open).</summary>
@@ -20,16 +22,17 @@ public sealed class WindowService(IServiceProvider services) : IWindowService
     SettingsWindow? _settings;
 
     /// <summary>One settings window at a time; brings it forward if already open.</summary>
-    public void ShowSettings(bool about = false)
+    public void ShowAbout() =>
+        new AboutWindow(services.GetRequiredService<IShellService>()) { Owner = DialogService.Owner }.ShowDialog();
+
+    public void ShowSettings()
     {
         if (_settings != null)
         {
             _settings.Activate();
-            if (about) _settings.ShowAbout();
             return;
         }
         var win = _settings = new SettingsWindow(services.GetRequiredService<SettingsViewModel>());
-        if (about) win.Loaded += (_, _) => win.ShowAbout();
         if (DialogService.Owner is { IsVisible: true } owner) win.Owner = owner;
         win.Closed += (_, _) => _settings = null;
         win.Show();

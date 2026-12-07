@@ -102,12 +102,6 @@
                     <TextBlock Text="{Binding CacheText}" Classes="note" VerticalAlignment="Center" Margin="0"/>
                 </DockPanel>
 
-                <StackPanel Name="AboutSection">
-                    <TextBlock Text="Arw Deck" Classes="h"/>
-                    <TextBlock Text="{Binding VersionText}" Classes="note"/>
-                    <TextBlock Text="A personal project by Kelvin (Long Kelvin), made for and used with my own Sony a6400." Classes="note"/>
-                    <Button Content="GitHub" Command="{Binding OpenGitHubCommand}" HorizontalAlignment="Left"/>
-                </StackPanel>
             </StackPanel>
         </ScrollViewer>
     </DockPanel>

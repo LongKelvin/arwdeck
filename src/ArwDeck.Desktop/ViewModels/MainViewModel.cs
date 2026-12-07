@@ -266,7 +266,7 @@ public sealed partial class MainViewModel : ObservableObject
         else _drives.Refresh(force: true);
     }
 
-    [RelayCommand] void About() => _windows.ShowSettings(about: true);
+    [RelayCommand] async Task About() => await _windows.ShowAboutAsync();
     [RelayCommand] void Preferences() => _windows.ShowSettings();
 
     // ------------------------------------------------------------ help

@@ -17,6 +17,7 @@ fi
 mkdir -p "$dest" "$apps" "$icons"
 rm -rf "$dest/app"
 cp -r "$here/app" "$dest/app"
+chmod +x "$dest/app/arwdeck"   # the archive may come from a Windows build host, which drops the bit
 cp "$here/arwdeck.png" "$icons/arwdeck.png"
 sed "s|@EXEC@|$dest/app/arwdeck|" "$here/arwdeck.desktop" > "$apps/arwdeck.desktop"
 command -v update-desktop-database >/dev/null && update-desktop-database "$apps" >/dev/null 2>&1 || true
