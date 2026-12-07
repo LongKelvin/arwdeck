@@ -104,9 +104,11 @@ public sealed class SonyCard
 
     // ---------------------------------------------------------------- scanning
 
-    public List<MediaItem> Scan()
+    /// <param name="progress">Items found so far, reported after every folder (callers marshal it to their own thread).</param>
+    /// <param name="ct">Checked between directory listings, so switching card or folder stops a scan of a big card quickly.</param>
+    public List<MediaItem> Scan(IProgress<int>? progress = null, CancellationToken ct = default)
     {
-        if (!IsCameraCard) return ScanPlainFolder();
+        if (!IsCameraCard) return ScanPlainFolder(progress, ct);
 
         // One directory listing per folder; FileInfo from enumeration already carries size + time,
         // so the scan never touches individual files (that is what made big cards slow over USB).
@@ -116,6 +118,7 @@ public sealed class SonyCard
         {
             foreach (var folder in new DirectoryInfo(DcimDir).EnumerateDirectories())
             {
+                ct.ThrowIfCancellationRequested();
                 var groups = folder.EnumerateFiles()
                     .Where(f => IsStillExt(f.Extension))
                     .GroupBy(f => Path.GetFileNameWithoutExtension(f.Name), StringComparer.OrdinalIgnoreCase);
@@ -138,9 +141,11 @@ public sealed class SonyCard
                     item.Taken = primary.LastWriteTime;
                     items.Add(item);
                 }
+                progress?.Report(items.Count);
             }
         }
 
+        ct.ThrowIfCancellationRequested();
         var clipDir = Path.Combine(M4Root, "CLIP");
         if (Directory.Exists(clipDir))
         {
@@ -161,8 +166,10 @@ public sealed class SonyCard
                 item.Taken = mp4.LastWriteTime;
                 items.Add(item);
             }
+            progress?.Report(items.Count);
         }
 
+        ct.ThrowIfCancellationRequested();
         if (Directory.Exists(AvchdStreamDir))
         {
             foreach (var mts in new DirectoryInfo(AvchdStreamDir).EnumerateFiles("*.MTS"))
@@ -201,12 +208,17 @@ public sealed class SonyCard
     /// Any ordinary folder, like Explorer: the photos and videos directly inside it.
     /// Stills with the same name (DSC01234.JPG + .ARW) are still paired into one item.
     /// </summary>
-    List<MediaItem> ScanPlainFolder()
+    List<MediaItem> ScanPlainFolder(IProgress<int>? progress, CancellationToken ct)
     {
         var items = new List<MediaItem>();
-        var files = new DirectoryInfo(Root).EnumerateFiles()
-            .Where(f => (f.Attributes & (FileAttributes.Hidden | FileAttributes.System)) == 0)
-            .ToList();
+        var files = new List<FileInfo>();
+        foreach (var f in new DirectoryInfo(Root).EnumerateFiles())
+        {
+            if ((f.Attributes & (FileAttributes.Hidden | FileAttributes.System)) != 0) continue;
+            files.Add(f);
+            if (files.Count % 256 == 0) { ct.ThrowIfCancellationRequested(); progress?.Report(files.Count); }
+        }
+        ct.ThrowIfCancellationRequested();
 
         foreach (var g in files.Where(f => IsStillExt(f.Extension))
                      .GroupBy(f => Path.GetFileNameWithoutExtension(f.Name), StringComparer.OrdinalIgnoreCase))
@@ -231,6 +243,7 @@ public sealed class SonyCard
             items.Add(item);
         }
 
+        progress?.Report(items.Count);
         return items.OrderByDescending(i => i.Taken).ThenByDescending(i => i.DisplayName).ToList();
     }
 
