@@ -20,6 +20,8 @@ public partial class PreviewWindow : Window
         Closed += (_, _) => vm.Dispose();
         AddHandler(KeyDownEvent, Window_KeyDown, RoutingStrategies.Tunnel);
         AddHandler(KeyUpEvent, Window_KeyUp, RoutingStrategies.Tunnel);
+        // Letter shortcuts (E, I, R, L, H, V, C) also arrive as text input: keep it from type-ahead in the look list / combo boxes.
+        AddHandler(TextInputEvent, (_, e) => { if (e.Source is not TextBox) e.Handled = true; }, RoutingStrategies.Tunnel);
     }
 
     void PlayOverlay_PointerPressed(object? sender, PointerPressedEventArgs e) => _vm.PlayExternalCommand.Execute(null);

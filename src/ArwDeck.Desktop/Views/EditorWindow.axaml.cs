@@ -19,6 +19,8 @@ public partial class EditorWindow : Window
         Strip.SelectionChanged += (_, _) => { if (Strip.SelectedItem != null) Strip.ScrollIntoView(Strip.SelectedItem); };
         AddHandler(KeyDownEvent, Window_KeyDown, RoutingStrategies.Tunnel);
         AddHandler(KeyUpEvent, Window_KeyUp, RoutingStrategies.Tunnel);
+        // Letter shortcuts (E, I, R, L, H, V, C) also arrive as text input: keep it from type-ahead in the look list / combo boxes.
+        AddHandler(TextInputEvent, (_, e) => { if (e.Source is not TextBox) e.Handled = true; }, RoutingStrategies.Tunnel);
     }
 
     void Window_KeyDown(object? sender, KeyEventArgs e)
