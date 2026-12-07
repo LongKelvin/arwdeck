@@ -1,0 +1,91 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:ArwDeck.ViewModels"
+             xmlns:c="using:ArwDeck.Controls"
+             xmlns:th="using:ArwDeck.Theming"
+             x:Class="ArwDeck.Views.AdjustView" x:DataType="vm:AdjustViewModel">
+    <UserControl.Resources>
+        <DataTemplate x:Key="SliderRow" x:DataType="vm:SliderViewModel">
+            <StackPanel>
+                <DockPanel ToolTip.Tip="Double-click to reset" Background="Transparent" Margin="0,4,0,0" DoubleTapped="SliderLabel_DoubleTapped">
+                    <TextBlock DockPanel.Dock="Right" Text="{Binding ValueText}" Classes="muted"/>
+                    <c:LineIcon Data="{Binding Icon}" Width="15" Height="15" Margin="0,0,9,0" Foreground="{DynamicResource MutedBrush}"/>
+                    <TextBlock Text="{Binding Label}" VerticalAlignment="Center"/>
+                </DockPanel>
+                <Slider Minimum="{Binding Min}" Maximum="{Binding Max}" Value="{Binding Value}" SmallChange="{Binding SmallChange}" LargeChange="{Binding LargeChange}"
+                        Margin="0,-6,0,-6"/>
+            </StackPanel>
+        </DataTemplate>
+    </UserControl.Resources>
+    <StackPanel>
+        <!-- Source: Camera JPG | RAW matched | RAW stock -->
+        <StackPanel Orientation="Horizontal" Margin="0,18,0,8">
+            <c:LineIcon Data="{x:Static th:EditIcons.Source}" Width="15" Height="15" Margin="0,0,9,0" Foreground="{DynamicResource MutedBrush}"/>
+            <TextBlock Text="Source" FontSize="12" FontWeight="SemiBold" Classes="muted" VerticalAlignment="Center"/>
+        </StackPanel>
+        <Border Classes="segmentHost" Margin="0,0,0,8">
+            <ItemsControl ItemsSource="{Binding Sources}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><UniformGrid Columns="3"/></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:SourceOptionViewModel">
+                        <RadioButton Classes="segment" Content="{Binding Label}" GroupName="source" IsChecked="{Binding IsSelected}" IsEnabled="{Binding IsEnabled}"
+                                     Padding="4,0" Height="30" FontSize="12" HorizontalAlignment="Stretch"/>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </Border>
+        <TextBlock Text="{Binding SourceNote}" TextWrapping="Wrap" FontSize="12" Margin="0,0,0,4" Classes="muted"/>
+
+        <!-- Looks -->
+        <DockPanel Margin="0,14,0,6">
+            <Button DockPanel.Dock="Right" Content="Add .cube…" FontSize="12" MinHeight="26" Classes="ghost"
+                    Foreground="{DynamicResource AccentBrush}" Command="{Binding AddLutCommand}"/>
+            <c:LineIcon Data="{x:Static th:EditIcons.Look}" Width="15" Height="15" Margin="0,0,9,0" Foreground="{DynamicResource MutedBrush}"/>
+            <TextBlock Text="Look" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" Classes="muted"/>
+        </DockPanel>
+        <ComboBox ItemsSource="{Binding GroupOptions}" SelectedItem="{Binding SelectedGroup}" Margin="0,0,0,6" FontSize="12" HorizontalAlignment="Stretch">
+            <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:LookGroupOption">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBlock Text="{Binding Name}"/>
+                        <TextBlock Text="{Binding Section}" Classes="muted" FontSize="11" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </DataTemplate>
+            </ComboBox.ItemTemplate>
+        </ComboBox>
+        <ListBox Name="LookList" Classes="tiles" ItemsSource="{Binding LooksView}" SelectedItem="{Binding SelectedLook}" MaxHeight="420"
+                 ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+            <ListBox.ItemsPanel>
+                <ItemsPanelTemplate><UniformGrid Columns="3"/></ItemsPanelTemplate>
+            </ListBox.ItemsPanel>
+            <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:LookViewModel">
+                    <StackPanel Background="{DynamicResource RaisedBrush}">
+                        <Image Source="{Binding Preview}" Height="54" Stretch="UniformToFill"/>
+                        <TextBlock Text="{Binding Name}" FontSize="10" TextTrimming="CharacterEllipsis" Margin="4,2,4,3"/>
+                    </StackPanel>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+        <ContentControl Content="{Binding Strength}" ContentTemplate="{StaticResource SliderRow}"/>
+
+        <DockPanel Margin="0,18,0,8">
+            <Button DockPanel.Dock="Right" Content="Auto" FontSize="12" MinHeight="26" Padding="12,0" Classes="ghost"
+                    Foreground="{DynamicResource AccentBrush}" Command="{Binding AutoCommand}"
+                    ToolTip.Tip="Sets exposure, tone and white balance for this photo, and picks a look for the scene it recognises"/>
+            <c:LineIcon Data="{x:Static th:EditIcons.Exposure}" Width="15" Height="15" Margin="0,0,9,0" Foreground="{DynamicResource MutedBrush}"/>
+            <TextBlock Text="Light" FontSize="12" FontWeight="SemiBold" Classes="muted" VerticalAlignment="Center"/>
+        </DockPanel>
+        <TextBlock Text="{Binding AutoText}" TextWrapping="Wrap" FontSize="12" Margin="0,-4,0,4" Foreground="{DynamicResource AccentBrush}"
+                   IsVisible="{Binding AutoText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+        <ItemsControl ItemsSource="{Binding LightSliders}" ItemTemplate="{StaticResource SliderRow}"/>
+
+        <StackPanel Orientation="Horizontal" Margin="0,18,0,8">
+            <c:LineIcon Data="{x:Static th:EditIcons.Colour}" Width="15" Height="15" Margin="0,0,9,0" Foreground="{DynamicResource MutedBrush}"/>
+            <TextBlock Text="Colour" FontSize="12" FontWeight="SemiBold" Classes="muted" VerticalAlignment="Center"/>
+        </StackPanel>
+        <ItemsControl ItemsSource="{Binding ColourSliders}" ItemTemplate="{StaticResource SliderRow}"/>
+    </StackPanel>
+</UserControl>

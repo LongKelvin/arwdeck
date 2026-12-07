@@ -1,0 +1,66 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:ArwDeck.ViewModels"
+        xmlns:v="using:ArwDeck.Views"
+        xmlns:c="using:ArwDeck.Controls"
+        xmlns:th="using:ArwDeck.Theming"
+        x:Class="ArwDeck.Views.EditorWindow" x:DataType="vm:EditorViewModel"
+        Title="{Binding Title}" Width="1440" Height="900" MinWidth="1000" MinHeight="600" WindowStartupLocation="CenterScreen"
+        Icon="/Assets/app.ico">
+    <Grid ColumnDefinitions="*,360" RowDefinitions="*,100">
+        <v:EditorCanvas/>
+
+        <!-- Filmstrip -->
+        <ListBox Name="Strip" Grid.Row="1" Classes="tiles" ItemsSource="{Binding Strip}" SelectedItem="{Binding Current}"
+                 Background="{DynamicResource BgBrush}" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource LineBrush}"
+                 ScrollViewer.VerticalScrollBarVisibility="Disabled" ScrollViewer.HorizontalScrollBarVisibility="Auto" Padding="14,6">
+            <ListBox.ItemsPanel>
+                <ItemsPanelTemplate><VirtualizingStackPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+            </ListBox.ItemsPanel>
+            <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:StripEntryViewModel">
+                    <Border Width="104" Height="68" CornerRadius="6" Background="{DynamicResource ThumbBrush}" ClipToBounds="True">
+                        <Panel>
+                            <Image Source="{Binding Vm.Thumbnail}" Stretch="Uniform"/>
+                            <Ellipse Width="9" Height="9" Fill="{DynamicResource AccentBrush}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="5"
+                                     IsVisible="{Binding IsEdited}"/>
+                        </Panel>
+                    </Border>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+
+        <!-- Inspector -->
+        <Border Grid.Column="1" Grid.RowSpan="2" Background="{DynamicResource ChromeBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1,0,0,0">
+            <DockPanel>
+                <Border DockPanel.Dock="Top" Padding="20,14,20,0">
+                    <StackPanel>
+                        <TextBlock Text="{Binding BarTitle}" FontSize="16" FontWeight="SemiBold"/>
+                        <TextBlock Text="{Binding BarSubtitle}" Classes="muted" FontSize="12" TextTrimming="CharacterEllipsis"/>
+                    </StackPanel>
+                </Border>
+                <Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0" Padding="20,14,20,16">
+                    <StackPanel Spacing="8">
+                        <c:ToolButton Classes="primary" Content="{Binding ExportAllText}" Icon="{x:Static th:Icons.Export}" Height="40" HorizontalAlignment="Stretch"
+                                      Command="{Binding ExportAllCommand}"/>
+                        <UniformGrid Columns="2">
+                            <c:ToolButton Classes="boxed" Content="This photo" Icon="{x:Static th:Icons.Export}" Height="34" Margin="0,0,4,0" HorizontalAlignment="Stretch"
+                                          Command="{Binding ExportOneCommand}" ToolTip.Tip="Export only the photo shown" IsVisible="{Binding ShowExportOne}"/>
+                            <c:ToolButton Classes="boxed" Content="Copy look to all" Icon="{x:Static th:Icons.CopyLook}" Height="34" Margin="4,0,0,0" HorizontalAlignment="Stretch"
+                                          Command="{Binding SyncCommand}" ToolTip.Tip="Copy source, look and sliders of this photo to every photo in the strip"
+                                          IsVisible="{Binding ShowSync}"/>
+                        </UniformGrid>
+                        <DockPanel>
+                            <c:ToolButton DockPanel.Dock="Right" Content="Reset" Icon="{x:Static th:Icons.Reset}" Height="28" Padding="8,0,10,0"
+                                          Foreground="{DynamicResource MutedBrush}" Command="{Binding ResetCommand}" ToolTip.Tip="Reset (Ctrl+0)"/>
+                            <TextBlock Text="Files on the card are never changed." Classes="muted" FontSize="11" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                        </DockPanel>
+                    </StackPanel>
+                </Border>
+                <ScrollViewer>
+                    <v:AdjustView DataContext="{Binding Adjust}" Margin="20,4,20,12"/>
+                </ScrollViewer>
+            </DockPanel>
+        </Border>
+    </Grid>
+</Window>

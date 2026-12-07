@@ -1,0 +1,54 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Arw Deck for Linux and macOS (also runs on Windows): Avalonia UI on Skia. The WPF app (src/ArwDeck.App) is separate
+    and untouched; this one shares ArwDeck.Core and links the portable infrastructure / AI code. See docs/cross-platform-port.md.
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>arwdeck</AssemblyName>
+    <RootNamespace>ArwDeck</RootNamespace>
+    <AssemblyTitle>Arw Deck</AssemblyTitle>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+
+    <!-- Startup / runtime performance, as in the WPF app -->
+    <PublishReadyToRun>true</PublishReadyToRun>
+    <TieredPGO>true</TieredPGO>
+    <InvariantGlobalization>false</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="5" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="12.2.1" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.2.1" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.1" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="12.2.1" />
+    <PackageReference Include="Avalonia.Controls.ItemsRepeater" Version="12.0.0" />
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="11.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <AvaloniaResource Include="Assets\**" />
+    <!-- Same shipped content as the WPF app: looks, user guide, CLIP model (if downloaded) -->
+    <None Include="..\ArwDeck.App\luts\**\*.cube;..\ArwDeck.App\luts\*.md" LinkBase="luts" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="..\..\docs\Arw-Deck-User-Guide.pdf" Link="docs\Arw-Deck-User-Guide.pdf" Condition="Exists('..\..\docs\Arw-Deck-User-Guide.pdf')"
+          CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="..\..\models\clip-vit-b32\vision_model_fp16.onnx" Link="models\clip-vit-b32\vision_model_fp16.onnx"
+          Condition="Exists('..\..\models\clip-vit-b32\vision_model_fp16.onnx')"
+          CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ArwDeck.Core\ArwDeck.Core.csproj" />
+    <ProjectReference Include="..\ArwDeck.Infrastructure.Portable\ArwDeck.Infrastructure.Portable.csproj" />
+    <ProjectReference Include="..\ArwDeck.Ai.Portable\ArwDeck.Ai.Portable.csproj" />
+  </ItemGroup>
+
+</Project>

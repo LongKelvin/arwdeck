@@ -1,0 +1,55 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:ArwDeck.ViewModels"
+             xmlns:c="using:ArwDeck.Controls"
+             xmlns:th="using:ArwDeck.Theming"
+             x:Class="ArwDeck.Views.EditorCanvas" x:DataType="vm:EditorViewModel">
+    <!-- Tool rail on the left, viewport (zoom / pan / crop box) filling the rest. Shared by the editor window and the preview's Edit panel. -->
+    <DockPanel Background="{DynamicResource SunkenBrush}">
+        <Border DockPanel.Dock="Left" Width="58" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,1,0" IsVisible="{Binding ShowGeometry}">
+            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="6">
+                <Button Classes="icon" ToolTip.Tip="Rotate left (L)" Command="{Binding RotateLeftCommand}"><c:LineIcon Data="{x:Static th:Icons.RotateLeft}"/></Button>
+                <Button Classes="icon" ToolTip.Tip="Rotate right (R)" Command="{Binding RotateRightCommand}"><c:LineIcon Data="{x:Static th:Icons.RotateRight}"/></Button>
+                <Button Classes="icon" ToolTip.Tip="Flip horizontally (H)" Command="{Binding FlipHorizontalCommand}"><c:LineIcon Data="{x:Static th:Icons.FlipH}"/></Button>
+                <Button Classes="icon" ToolTip.Tip="Flip vertically (V)" Command="{Binding FlipVerticalCommand}"><c:LineIcon Data="{x:Static th:Icons.FlipV}"/></Button>
+                <Button Classes="icon" Classes.on="{Binding IsCropping}" ToolTip.Tip="Crop (C)" Command="{Binding ToggleCropCommand}"><c:LineIcon Data="{x:Static th:Icons.Crop}"/></Button>
+                <Rectangle Height="1" Margin="4,2,4,2" Fill="{DynamicResource LineBrush}"/>
+                <Button Classes="icon" ToolTip.Tip="Undo (Ctrl+Z)" Command="{Binding UndoCommand}"><c:LineIcon Data="{x:Static th:Icons.Undo}"/></Button>
+                <Button Classes="icon" ToolTip.Tip="Redo (Ctrl+Y)" Command="{Binding RedoCommand}"><c:LineIcon Data="{x:Static th:Icons.Redo}"/></Button>
+            </StackPanel>
+        </Border>
+        <Panel>
+            <c:ImageStage Source="{Binding PreviewImage}" Zoom="{Binding Zoom}" MaxZoom="{x:Static vm:EditorViewModel.MaxZoom}"
+                          IsCropping="{Binding IsCropping}" CropRect="{Binding CropDraft}"/>
+            <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="24,20" Padding="10,6" Background="{DynamicResource OverlayBrush}" CornerRadius="8"
+                    IsVisible="{Binding BusyText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                <TextBlock Text="{Binding BusyText}"/>
+            </Border>
+            <Border HorizontalAlignment="Right" VerticalAlignment="Top" Margin="24,20" Padding="10,6" Background="{DynamicResource OverlayBrush}" CornerRadius="8">
+                <TextBlock Text="{Binding InfoText}" Classes="muted" FontSize="12"/>
+            </Border>
+            <Border HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,16" Padding="12,8" CornerRadius="10"
+                    Background="{DynamicResource OverlayBrush}" IsVisible="{Binding IsCropping}">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <TextBlock Text="Drag the box to crop" Classes="muted" VerticalAlignment="Center" Margin="0,0,8,0" FontSize="12"/>
+                    <Button Content="Whole picture" Command="{Binding ResetCropBoxCommand}" MinHeight="30" ToolTip.Tip="Select everything again"/>
+                    <Button Content="Cancel" Command="{Binding CancelCropCommand}" MinHeight="30" ToolTip.Tip="Esc"/>
+                    <Button Content="Apply" Classes="primary" Command="{Binding ApplyCropCommand}" MinHeight="30" ToolTip.Tip="Enter"/>
+                </StackPanel>
+            </Border>
+            <Button Name="CompareButton" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="24,20" Content="Hold \ to compare" Classes="overlay"/>
+            <Border HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,20" Padding="4" CornerRadius="10" Background="{DynamicResource OverlayBrush}">
+                <StackPanel Orientation="Horizontal" Spacing="4">
+                    <Button Classes="icon" Command="{Binding ZoomOutCommand}" ToolTip.Tip="Zoom out (-)"><c:LineIcon Data="{x:Static th:Icons.ZoomOut}"/></Button>
+                    <TextBlock Text="{Binding ZoomText}" Width="46" TextAlignment="Center" VerticalAlignment="Center"/>
+                    <Button Classes="icon" Command="{Binding ZoomInCommand}" ToolTip.Tip="Zoom in (+)"><c:LineIcon Data="{x:Static th:Icons.ZoomIn}"/></Button>
+                    <Button Classes="icon" Command="{Binding ZoomFitCommand}" ToolTip.Tip="Fit to window (0)"><c:LineIcon Data="{x:Static th:Icons.Fit}"/></Button>
+                </StackPanel>
+            </Border>
+            <StackPanel Name="NavButtons" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="24,20" Spacing="4">
+                <Button Classes="icon" Command="{Binding PreviousCommand}" ToolTip.Tip="Previous (←)"><c:LineIcon Data="{x:Static th:Icons.ChevronLeft}" Width="12" Height="12"/></Button>
+                <Button Classes="icon" Command="{Binding NextCommand}" ToolTip.Tip="Next (→)"><c:LineIcon Data="{x:Static th:Icons.ChevronRight}" Width="12" Height="12"/></Button>
+            </StackPanel>
+        </Panel>
+    </DockPanel>
+</UserControl>

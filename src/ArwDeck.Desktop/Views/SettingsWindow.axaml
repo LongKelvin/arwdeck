@@ -1,0 +1,114 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:ArwDeck.ViewModels"
+        xmlns:v="using:ArwDeck.Views"
+        x:Class="ArwDeck.Views.SettingsWindow" x:DataType="vm:SettingsViewModel"
+        Title="Preferences" Width="640" Height="780" WindowStartupLocation="CenterOwner" Icon="/Assets/app.ico">
+    <Window.Styles>
+        <Style Selector="TextBlock.h"><Setter Property="FontSize" Value="15"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Margin" Value="0,22,0,2"/></Style>
+        <Style Selector="TextBlock.note"><Setter Property="FontSize" Value="12"/><Setter Property="TextWrapping" Value="Wrap"/><Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/><Setter Property="Margin" Value="0,0,0,10"/></Style>
+        <Style Selector="RadioButton.card">
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border Name="b" CornerRadius="10" BorderThickness="2" BorderBrush="{DynamicResource LineBrush}" Background="{DynamicResource RaisedBrush}" Padding="10">
+                        <ContentPresenter Content="{TemplateBinding Content}"/>
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Margin" Value="0,0,8,0"/>
+        </Style>
+        <Style Selector="RadioButton.card:checked /template/ Border#b"><Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}"/></Style>
+    </Window.Styles>
+    <DockPanel>
+        <Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0" Padding="20,12">
+            <Button Content="Done" Classes="primary" HorizontalAlignment="Right" MinWidth="90" Click="Done_Click" IsDefault="True"/>
+        </Border>
+        <ScrollViewer Name="Scroller">
+            <StackPanel Margin="28,4,28,24">
+                <TextBlock Text="Appearance" Classes="h"/>
+                <TextBlock Text="Applies to every window and dialog." Classes="note"/>
+                <ItemsControl ItemsSource="{Binding Themes}">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="3"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ThemeOptionViewModel">
+                            <RadioButton Classes="card" GroupName="theme" IsChecked="{Binding IsSelected}">
+                                <StackPanel>
+                                    <Grid ColumnDefinitions="*,*" Height="44" Margin="0,0,0,8">
+                                        <Border Background="{Binding Left}" CornerRadius="6,0,0,6"/>
+                                        <Border Grid.Column="1" Background="{Binding Right}" CornerRadius="0,6,6,0"/>
+                                    </Grid>
+                                    <TextBlock Text="{Binding Label}" FontWeight="SemiBold"/>
+                                    <TextBlock Text="{Binding Note}" Classes="muted" FontSize="11" TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </RadioButton>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <TextBlock Text="Accent colour" Classes="h"/>
+                <CheckBox Content="Use my system accent colour" IsChecked="{Binding UseWindowsAccent}" Margin="0,4,0,8"/>
+                <ItemsControl ItemsSource="{Binding Accents}">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:AccentOptionViewModel">
+                            <RadioButton Classes="card" GroupName="accent" IsChecked="{Binding IsSelected}" ToolTip.Tip="{Binding Name}" Margin="0,0,8,8">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <Ellipse Width="16" Height="16" Fill="{Binding Brush}"/>
+                                    <TextBlock Text="{Binding Name}" FontSize="12"/>
+                                </StackPanel>
+                            </RadioButton>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <TextBlock Text="Export defaults" Classes="h"/>
+                <TextBlock Text="Used by Quick export, the editor and batch looks." Classes="note"/>
+                <v:ExportOptionsView DataContext="{Binding Export}"/>
+
+                <TextBlock Text="Looks" Classes="h"/>
+                <TextBlock Text="Which looks the editor shows when you open it. You can still switch group there." Classes="note"/>
+                <ComboBox ItemsSource="{Binding LookGroups}" SelectedItem="{Binding DefaultLookGroup}" HorizontalAlignment="Stretch">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:LookGroupOption">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TextBlock Text="{Binding Name}"/>
+                                <TextBlock Text="{Binding Section}" Classes="muted" FontSize="11" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+                <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,10,0,0">
+                    <Button Content="Open my looks folder" Command="{Binding OpenLooksFolderCommand}"/>
+                    <Button Content="Reload looks" Command="{Binding ReloadLooksCommand}"/>
+                </StackPanel>
+
+                <TextBlock Text="On-device AI" Classes="h"/>
+                <TextBlock Text="{Binding AiStatusText}" Classes="note"/>
+                <CheckBox Content="Use the graphics card when available (takes effect after a restart)" IsChecked="{Binding UseGpu}"/>
+                <DockPanel Margin="0,10,0,0">
+                    <TextBlock DockPanel.Dock="Right" Text="{Binding TopicThresholdText}"/>
+                    <TextBlock Text="Topic confidence" Classes="muted"/>
+                </DockPanel>
+                <Slider Minimum="0.1" Maximum="0.9" Value="{Binding TopicThreshold}"/>
+                <DockPanel Margin="0,6,0,0">
+                    <Button DockPanel.Dock="Right" Content="Clear analysis" Command="{Binding ClearAnalysisCommand}" Margin="10,0,0,0"/>
+                    <TextBlock Text="{Binding AnalysisCacheText}" Classes="note" VerticalAlignment="Center" Margin="0"/>
+                </DockPanel>
+
+                <TextBlock Text="Thumbnail cache" Classes="h"/>
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="Clear cache" Command="{Binding ClearCacheCommand}" Margin="10,0,0,0"/>
+                    <TextBlock Text="{Binding CacheText}" Classes="note" VerticalAlignment="Center" Margin="0"/>
+                </DockPanel>
+
+                <StackPanel Name="AboutSection">
+                    <TextBlock Text="Arw Deck" Classes="h"/>
+                    <TextBlock Text="{Binding VersionText}" Classes="note"/>
+                    <TextBlock Text="A personal project by Kelvin (Long Kelvin), made for and used with my own Sony a6400." Classes="note"/>
+                    <Button Content="GitHub" Command="{Binding OpenGitHubCommand}" HorizontalAlignment="Left"/>
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</Window>

@@ -1,0 +1,8 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="ArwDeck.App" RequestedThemeVariant="Dark" Name="Arw Deck">
+    <Application.Styles>
+        <FluentTheme/>
+        <StyleInclude Source="avares://arwdeck/Theming/Styles.axaml"/>
+    </Application.Styles>
+</Application>
