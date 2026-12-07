@@ -7,6 +7,8 @@ It's free, not sponsored by anyone and not for sale. Arw Deck is an independent 
 
 ![Arw Deck gallery](docs/screenshot.png)
 
+**New here?** Read the [illustrated user guide](docs/USER_GUIDE.md) (also available as a [PDF](docs/Arw-Deck-User-Guide.pdf) and from **Help → User guide** in the app): install, connect the camera, edit, export, safe delete and the on-device AI, step by step.
+
 
 ## Which cameras
 
