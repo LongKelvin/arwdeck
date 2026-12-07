@@ -14,4 +14,5 @@ jobs:
         with:
           dotnet-version: '11.0.x'
       - run: dotnet build ArwDeck.sln -c Release
-      - run: dotnet test --project tests/ArwDeck.Core.Tests -c Release --no-build
+      # Model-dependent AI tests skip here (no models in CI); run tools/fetch-models.ps1 -Dev locally for the full set.
+      - run: dotnet test --solution ArwDeck.sln -c Release --no-build
