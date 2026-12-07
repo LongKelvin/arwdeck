@@ -142,10 +142,22 @@
         </ListBox>
 
         <ContentControl Content="{Binding Strength}" ContentTemplate="{StaticResource SliderRow}"/>
-        <StackPanel Orientation="Horizontal" Margin="0,18,0,8">
+        <DockPanel Margin="0,18,0,8">
+            <Button DockPanel.Dock="Right" Content="Auto" FontSize="12" MinHeight="26" Padding="12,0" Style="{DynamicResource Ghost}"
+                    Foreground="{DynamicResource AccentBrush}" Command="{Binding AutoCommand}"
+                    ToolTip="Sets exposure, tone and white balance for this photo, and picks a look for the scene it recognises"/>
             <ContentPresenter Content="{x:Static th:EditIcons.Exposure}" ContentTemplate="{StaticResource Icon}"/>
             <TextBlock Text="Light" Style="{StaticResource Section}" Margin="0" VerticalAlignment="Center"/>
-        </StackPanel>
+        </DockPanel>
+        <TextBlock Text="{Binding AutoText}" TextWrapping="Wrap" FontSize="12" Margin="0,-4,0,4" Foreground="{DynamicResource AccentBrush}">
+            <TextBlock.Style>
+                <Style TargetType="TextBlock">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding AutoText}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </TextBlock.Style>
+        </TextBlock>
         <ItemsControl ItemsSource="{Binding LightSliders}" ItemTemplate="{StaticResource SliderRow}"/>
         <StackPanel Orientation="Horizontal" Margin="0,18,0,8">
             <ContentPresenter Content="{x:Static th:EditIcons.Colour}" ContentTemplate="{StaticResource Icon}"/>
