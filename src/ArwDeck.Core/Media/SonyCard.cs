@@ -70,7 +70,7 @@ public sealed class SonyCard
     public string Root { get; }
     /// <summary>
     /// True for a card (or card copy) with DCIM / PRIVATE / AVF_INFO. False for any other folder:
-    /// it is shown like Explorer shows it, and deleting only removes the files themselves.
+    /// it is shown like Explorer shows it (all subfolders included), and deleting only removes the files themselves.
     /// </summary>
     public bool IsCameraCard { get; }
     public SonyCard(string root) { Root = root; IsCameraCard = LooksLikeSonyCard(root); }
@@ -104,7 +104,7 @@ public sealed class SonyCard
 
     // ---------------------------------------------------------------- scanning
 
-    /// <param name="progress">Items found so far, reported after every folder (callers marshal it to their own thread).</param>
+    /// <param name="progress">Updates while scanning: file counts for plain folders, item counts per phase for cards, then the final total (callers marshal it to their own thread).</param>
     /// <param name="ct">Checked between directory listings, so switching card or folder stops a scan of a big card quickly.</param>
     public List<MediaItem> Scan(IProgress<int>? progress = null, CancellationToken ct = default)
     {
@@ -204,48 +204,98 @@ public sealed class SonyCard
     static bool IsStillExt(string ext) => ext.ToUpperInvariant() is ".JPG" or ".JPEG" or ".ARW" or ".HIF" or ".HEIF";
     static bool IsVideoExt(string ext) => ext.ToUpperInvariant() is ".MP4" or ".MOV" or ".MTS" or ".M2TS" or ".AVI";
 
+    /// <summary>Directory names never descended into, like Explorer and search indexers skip them.</summary>
+    static readonly HashSet<string> ExcludedFolderNames = new(StringComparer.OrdinalIgnoreCase)
+        { ".git", "$RECYCLE.BIN", "System Volume Information" };
+
     /// <summary>
-    /// Any ordinary folder, like Explorer: the photos and videos directly inside it.
-    /// Stills with the same name (DSC01234.JPG + .ARW) are still paired into one item.
+    /// Any ordinary folder, like Explorer but recursive: the photos and videos in it and in every
+    /// subfolder. Stills with the same name inside the same folder (DSC01234.JPG + .ARW) are paired
+    /// into one item; Keys are paths relative to the opened folder with '/' separators, so the same
+    /// file name in two subfolders stays two items. Hidden and system files, hidden/system
+    /// directories, .git, $RECYCLE.BIN and System Volume Information are skipped; folders that
+    /// cannot be read are ignored; directory symlinks and reparse points are not followed.
     /// </summary>
     List<MediaItem> ScanPlainFolder(IProgress<int>? progress, CancellationToken ct)
     {
         var items = new List<MediaItem>();
-        var files = new List<FileInfo>();
-        foreach (var f in new DirectoryInfo(Root).EnumerateFiles())
-        {
-            if ((f.Attributes & (FileAttributes.Hidden | FileAttributes.System)) != 0) continue;
-            files.Add(f);
-            if (files.Count % 256 == 0) { ct.ThrowIfCancellationRequested(); progress?.Report(files.Count); }
-        }
-        ct.ThrowIfCancellationRequested();
+        int filesSeen = 0;
+        var pending = new Stack<DirectoryInfo>();
+        pending.Push(new DirectoryInfo(Root));
 
-        foreach (var g in files.Where(f => IsStillExt(f.Extension))
-                     .GroupBy(f => Path.GetFileNameWithoutExtension(f.Name), StringComparer.OrdinalIgnoreCase))
+        while (pending.Count > 0)
         {
-            var parts = g.OrderBy(f => f.Name).ToList();
-            var jpg = parts.FirstOrDefault(f => MediaItem.IsJpeg(f.Name));
-            var raw = parts.FirstOrDefault(f => f.Extension.Equals(".ARW", StringComparison.OrdinalIgnoreCase));
-            var primary = jpg ?? raw ?? parts[0];
-            var item = new MediaItem { Key = g.Key, DisplayName = g.Key, Kind = MediaKind.Photo, TotalBytes = parts.Sum(f => f.Length) };
-            item.Files.AddRange(parts.Select(f => f.FullName));
-            item.PrimaryFile = item.ThumbnailSource = primary.FullName;
-            item.Taken = primary.LastWriteTime;
-            items.Add(item);
-        }
+            ct.ThrowIfCancellationRequested();
+            var folder = pending.Pop();
 
-        foreach (var v in files.Where(f => IsVideoExt(f.Extension)))
-        {
-            var item = new MediaItem { Key = v.Name, DisplayName = Path.GetFileNameWithoutExtension(v.Name), Kind = MediaKind.Video, TotalBytes = v.Length };
-            item.Files.Add(v.FullName);
-            item.PrimaryFile = v.FullName;
-            item.Taken = v.LastWriteTime;
-            items.Add(item);
+            List<FileInfo> files;
+            try
+            {
+                files = new List<FileInfo>();
+                foreach (var f in folder.EnumerateFiles())
+                {
+                    if ((f.Attributes & (FileAttributes.Hidden | FileAttributes.System)) != 0) continue;
+                    files.Add(f);
+                    if (++filesSeen % 256 == 0) { ct.ThrowIfCancellationRequested(); progress?.Report(filesSeen); }
+                }
+            }
+            catch (Exception ex) when (ex is UnauthorizedAccessException or IOException) { continue; } // unreadable or vanished
+
+            foreach (var g in files.Where(f => IsStillExt(f.Extension))
+                         .GroupBy(f => Path.GetFileNameWithoutExtension(f.Name), StringComparer.OrdinalIgnoreCase))
+            {
+                var parts = g.OrderBy(f => f.Name).ToList();
+                var jpg = parts.FirstOrDefault(f => MediaItem.IsJpeg(f.Name));
+                var raw = parts.FirstOrDefault(f => f.Extension.Equals(".ARW", StringComparison.OrdinalIgnoreCase));
+                var primary = jpg ?? raw ?? parts[0];
+                var item = new MediaItem
+                {
+                    Key = PlainKey(folder, g.Key),
+                    DisplayName = g.Key,
+                    Kind = MediaKind.Photo,
+                    TotalBytes = parts.Sum(f => f.Length),
+                };
+                item.Files.AddRange(parts.Select(f => f.FullName));
+                item.PrimaryFile = item.ThumbnailSource = primary.FullName;
+                item.Taken = primary.LastWriteTime;
+                items.Add(item);
+            }
+
+            foreach (var v in files.Where(f => IsVideoExt(f.Extension)))
+            {
+                var item = new MediaItem
+                {
+                    Key = PlainKey(folder, v.Name),
+                    DisplayName = Path.GetFileNameWithoutExtension(v.Name),
+                    Kind = MediaKind.Video,
+                    TotalBytes = v.Length,
+                };
+                item.Files.Add(v.FullName);
+                item.PrimaryFile = v.FullName;
+                item.Taken = v.LastWriteTime;
+                items.Add(item);
+            }
+
+            try
+            {
+                foreach (var sub in folder.EnumerateDirectories())
+                {
+                    if (ExcludedFolderNames.Contains(sub.Name)) continue;
+                    if ((sub.Attributes & (FileAttributes.Hidden | FileAttributes.System | FileAttributes.ReparsePoint)) != 0) continue;
+                    if (!OperatingSystem.IsWindows() && Directory.ResolveLinkTarget(sub.FullName, returnFinalTarget: false) != null) continue;
+                    pending.Push(sub);
+                }
+            }
+            catch (Exception ex) when (ex is UnauthorizedAccessException or IOException or NotSupportedException) { }
         }
 
         progress?.Report(items.Count);
         return items.OrderByDescending(i => i.Taken).ThenByDescending(i => i.DisplayName).ToList();
     }
+
+    /// <summary>Key of a plain-folder item: the item's path relative to the opened folder, with '/' separators.</summary>
+    string PlainKey(DirectoryInfo folder, string name) =>
+        Path.GetRelativePath(Root, Path.Combine(folder.FullName, name)).Replace('\\', '/');
 
 
 
