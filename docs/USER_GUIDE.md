@@ -1,6 +1,6 @@
 # Arw Deck User Guide
 
-Version 1.3.0. A free Windows app to view, edit, export and safely clear what is on your Sony camera's memory card. Arw Deck is an independent project, not affiliated with or endorsed by Sony.
+Version 1.3.1. A free Windows app to view, edit, export and safely clear what is on your Sony camera's memory card. Arw Deck is an independent project, not affiliated with or endorsed by Sony.
 
 *This page is generated from `docs/make-guide.py`, together with the PDF and Word versions of the guide.*
 
@@ -126,7 +126,7 @@ Editing and looks work with any JPG or HEIF file; open any folder as a plain gal
 
 ### 4.4 Open a folder instead
 
-To work on a copy of a card, or any folder of photos, choose File → Open folder… (Ctrl+O). Folders you open are kept in File → Open recent and in the card dropdown under Recent folders. In a plain folder Arw Deck does not touch any camera database; deleted files go to the Recycle Bin.
+To work on a copy of a card, or any folder of photos, choose File → Open folder… (Ctrl+O). Arw Deck also looks inside subfolders, so a tree of photo folders shows up as one gallery. Folders you open are kept in File → Open recent and in the card dropdown under Recent folders. In a plain folder Arw Deck does not touch any camera database; deleted files go to the Recycle Bin.
 
 <p align="center"><img src="guide/03-menu-file.png" width="406" alt="The File menu."><br><sub><i>The File menu.</i></sub></p>
 
