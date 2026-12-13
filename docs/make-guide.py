@@ -11,7 +11,7 @@ from docx.shared import Inches, Pt, RGBColor
 from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-VERSION = "1.3.0"
+VERSION = "1.3.1"
 ACCENT = RGBColor(0xB5, 0x6A, 0x1F)
 
 # ----------------------------------------------------------------------------- content
@@ -114,7 +114,8 @@ h2("4.3 Connect with a card reader")
 steps("Take the SD card out of the camera and put it in a card reader.",
       "Start Arw Deck. The card opens by itself.")
 h2("4.4 Open a folder instead")
-p("To work on a copy of a card, or any folder of photos, choose File → Open folder… (Ctrl+O). Folders you open are kept in "
+p("To work on a copy of a card, or any folder of photos, choose File → Open folder… (Ctrl+O). Arw Deck also looks inside "
+  "subfolders, so a tree of photo folders shows up as one gallery. Folders you open are kept in "
   "File → Open recent and in the card dropdown under Recent folders. In a plain folder Arw Deck does not touch any camera "
   "database; deleted files go to the Recycle Bin.")
 img("03-menu-file.png", "The File menu.", 2.9)
